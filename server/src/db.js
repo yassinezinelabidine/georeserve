@@ -44,8 +44,72 @@ export function migrate() {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS reserves (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      name        TEXT NOT NULL,
+      region      TEXT,
+      description TEXT,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS zones (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      reserve_id  INTEGER NOT NULL REFERENCES reserves(id) ON DELETE CASCADE,
+      name        TEXT NOT NULL,
+      description TEXT,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS animals (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      species     TEXT NOT NULL,
+      common_name TEXT,
+      category    TEXT NOT NULL,
+      description TEXT,
+      photo_path  TEXT,
+      zone_id     INTEGER REFERENCES zones(id) ON DELETE SET NULL,
+      created_by  INTEGER REFERENCES users(id),
+      created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS plants (
+      id               INTEGER PRIMARY KEY AUTOINCREMENT,
+      scientific_name  TEXT NOT NULL,
+      common_name      TEXT,
+      family           TEXT,
+      soil_type        TEXT,
+      flowering_period TEXT,
+      description      TEXT,
+      photo_path       TEXT,
+      zone_id          INTEGER REFERENCES zones(id) ON DELETE SET NULL,
+      created_by       INTEGER REFERENCES users(id),
+      created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at       TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS observations (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      animal_id    INTEGER REFERENCES animals(id) ON DELETE CASCADE,
+      plant_id     INTEGER REFERENCES plants(id) ON DELETE CASCADE,
+      note         TEXT NOT NULL,
+      observed_at  TEXT NOT NULL DEFAULT (datetime('now')),
+      latitude     REAL,
+      longitude    REAL,
+      status       TEXT NOT NULL DEFAULT 'pending'
+                   CHECK (status IN ('pending', 'validated', 'rejected')),
+      created_by   INTEGER REFERENCES users(id),
+      validated_by INTEGER REFERENCES users(id),
+      validated_at TEXT,
+      created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_users_role ON users(role_id);
     CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at);
+    CREATE INDEX IF NOT EXISTS idx_animals_category ON animals(category);
+    CREATE INDEX IF NOT EXISTS idx_animals_zone ON animals(zone_id);
+    CREATE INDEX IF NOT EXISTS idx_plants_zone ON plants(zone_id);
+    CREATE INDEX IF NOT EXISTS idx_obs_status ON observations(status);
   `);
 }
 

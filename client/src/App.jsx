@@ -4,6 +4,9 @@ import Shell from './components/Shell.jsx';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Users from './pages/Users.jsx';
+import Animals from './pages/Animals.jsx';
+import Plants from './pages/Plants.jsx';
+import Observations from './pages/Observations.jsx';
 
 function Loading() {
   return (
@@ -33,6 +36,9 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route element={<Shell />}>
           <Route index element={<Dashboard />} />
+          <Route path="animaux" element={<Animals />} />
+          <Route path="plantes" element={<Plants />} />
+          <Route path="observations" element={<Observations />} />
           <Route
             path="utilisateurs"
             element={

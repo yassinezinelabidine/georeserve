@@ -3,7 +3,7 @@
 Plateforme de gestion des réserves naturelles — données structurées sur la faune,
 la flore, les observations de terrain et les documents scientifiques.
 
-> État actuel : **Sprint 1** — authentification, RBAC (rôles) et gestion des comptes.
+> État actuel : **Sprint 2** — faune, flore et observations (après le Sprint 1 : auth, RBAC, comptes).
 
 ## Stack
 
@@ -40,8 +40,9 @@ npm run dev
 
 > ⚠️ Comptes de démo uniquement — à changer avant tout déploiement.
 
-## Fonctionnalités (Sprint 1)
+## Fonctionnalités
 
+### Sprint 1 — authentification & RBAC
 - Connexion / déconnexion (cookie httpOnly, JWT 24 h)
 - Redirection vers un tableau de bord selon le rôle
 - RBAC : `admin`, `contributeur`, `chercheur`, `public`
@@ -49,6 +50,16 @@ npm run dev
   changement de rôle, activation/désactivation
 - Garde-fous : un admin ne peut pas se retirer son rôle ni désactiver son compte
 - Journal d'audit (`audit_log`) des actions sensibles
+
+### Sprint 2 — faune, flore & observations
+- **Animaux** : CRUD avec photo (JPEG/PNG/WebP/GIF, 5 Mo max.), catégorie,
+  zone, recherche plein texte et filtres
+- **Flore** : fiches plantes (nom scientifique, famille, sol, floraison, zone, photo)
+- **Observations** : note horodatée, coordonnées GPS, liaison à un animal ou une
+  plante, validation/rejet par un admin
+- Permissions : l'auteur ou un admin modifie/supprime une fiche ; les chercheurs
+  ne voient que les observations validées
+- Zones/réserves de démonstration (Bouhedma, Ichkeul)
 
 ## Structure
 
@@ -60,18 +71,24 @@ georeserve/
 │   │   ├── db.js           # Connexion SQLite + schéma + audit
 │   │   ├── auth.js         # JWT + options du cookie
 │   │   ├── middleware.js   # loadUser / requireAuth / requireRole
-│   │   ├── seed.js         # Rôles + comptes de démo
+│   │   ├── seed.js         # Rôles, comptes et données de démo
+│   │   ├── upload.js       # Téléversement d'images (multer)
 │   │   └── routes/
 │   │       ├── auth.js     # login, logout, me, change-password
-│   │       └── users.js    # CRUD utilisateurs (admin)
-│   └── data/               # base georeserve.db (ignorée par git)
+│   │       ├── users.js    # CRUD utilisateurs (admin)
+│   │       ├── animals.js  # CRUD fiches animales (auteur/admin)
+│   │       ├── plants.js   # CRUD fiches plantes (auteur/admin)
+│   │       ├── observations.js
+│   │       └── zones.js    # Réserves / zones (lecture)
+│   ├── data/               # base georeserve.db (ignorée par git)
+│   └── uploads/            # photos téléversées (ignorées par git)
 └── client/
     └── src/
         ├── App.jsx         # routes protégées
         ├── auth.jsx        # contexte d'authentification
         ├── api.js          # fetch helper
-        ├── components/Shell.jsx
-        └── pages/          # Login, Dashboard, Users
+        ├── components/     # Shell, Modal
+        └── pages/          # Login, Dashboard, Users, Animals, Plants, Observations
 ```
 
 ## API
@@ -86,6 +103,16 @@ georeserve/
 | POST | `/api/users` | admin |
 | PATCH | `/api/users/:id` | admin |
 | DELETE | `/api/users/:id` | admin (désactivation) |
+| GET  | `/api/animals` | connecté (filtres `q`, `category`, `zoneId`) |
+| POST/PATCH/DELETE | `/api/animals` | admin, contributeur (auteur) |
+| GET  | `/api/plants` | connecté (filtres `q`, `zoneId`) |
+| POST/PATCH/DELETE | `/api/plants` | admin, contributeur (auteur) |
+| GET  | `/api/observations` | connecté (selon rôle) |
+| POST | `/api/observations` | admin, contributeur |
+| PATCH | `/api/observations/:id/validate` | admin |
+| GET  | `/api/zones` | connecté |
+
+Les images sont servies sur `/uploads/<fichier>`.
 
 ## Prochaines étapes
 

@@ -4,9 +4,9 @@ import { ROLE_LABELS, useAuth } from '../auth.jsx';
 const NAV = [
   { to: '/', label: 'Tableau de bord', end: true },
   { to: '/utilisateurs', label: 'Utilisateurs', adminOnly: true },
-  { to: '/animaux', label: 'Animaux', soon: true },
-  { to: '/plantes', label: 'Flore', soon: true },
-  { to: '/observations', label: 'Observations', soon: true },
+  { to: '/animaux', label: 'Animaux' },
+  { to: '/plantes', label: 'Flore' },
+  { to: '/observations', label: 'Observations' },
   { to: '/documents', label: 'Bibliothèque', soon: true },
 ];
 

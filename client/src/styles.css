@@ -255,9 +255,135 @@ tbody tr:last-child td { border-bottom: none; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---------- Toolbar ---------- */
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 16px; }
+.toolbar input { flex: 1 1 220px; }
+.toolbar select { min-width: 170px; }
+
+/* ---------- Cards grid ---------- */
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.animal-card {
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.animal-card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(18, 53, 36, 0.14); }
+.thumb {
+  height: 150px;
+  background: var(--green-100);
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+  overflow: hidden;
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.animal-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.animal-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.animal-top h3 { font-size: 16px; }
+.zone { font-size: 12px; color: var(--muted); }
+.empty { padding: 40px; text-align: center; color: var(--muted); }
+
+/* ---------- Modal ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 25, 17, 0.55);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 50;
+}
+.modal {
+  background: #fff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow: auto;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+}
+.modal.wide { max-width: 820px; }
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 1;
+}
+.modal-body { padding: 20px; }
+
+/* ---------- Detail ---------- */
+.detail-grid { display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+.detail-photo {
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--green-100);
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+}
+.detail-photo img { width: 100%; height: 100%; object-fit: cover; }
+.placeholder { font-size: 64px; }
+.detail-info dl { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.detail-info dl > div { display: grid; grid-template-columns: 120px 1fr; gap: 8px; }
+dt {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  font-weight: 700;
+  padding-top: 2px;
+}
+dd { margin: 0; font-size: 14px; }
+.detail-actions { display: flex; gap: 8px; margin-top: 18px; }
+
+/* ---------- Extra form controls ---------- */
+textarea {
+  font: inherit;
+  font-size: 14px;
+  padding: 10px 12px;
+  border: 1px solid #cfdad4;
+  border-radius: 10px;
+  resize: vertical;
+}
+textarea:focus {
+  outline: none;
+  border-color: var(--green-500);
+  box-shadow: 0 0 0 3px rgba(59, 160, 106, 0.15);
+}
+.two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+.segmented { display: flex; gap: 6px; background: #eef2f0; padding: 4px; border-radius: 10px; }
+.segmented button {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 8px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--muted);
+}
+.segmented button.active { background: #fff; color: var(--green-700); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }
+
+.badge.pending { background: #fff4d6; color: #9a6b00; }
+.badge.validated { background: var(--success-bg); color: var(--success); }
+.badge.rejected { background: var(--danger-bg); color: var(--danger); }
+.pill.plant { background: var(--green-100); }
+.note-cell { max-width: 320px; }
+
 @media (max-width: 760px) {
   .layout { flex-direction: column; }
   .sidebar { width: 100%; height: auto; position: static; }
   .nav { flex-direction: row; flex-wrap: wrap; }
   .content { padding: 20px; }
+  .detail-grid { grid-template-columns: 1fr; }
+  .two-cols { grid-template-columns: 1fr; }
 }
