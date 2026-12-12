@@ -101,11 +101,13 @@ export default function Users() {
             </select>
           </label>
           <label>
-            Mot de passe provisoire <span className="muted">(optionnel, min. 8 car.)</span>
+            Mot de passe provisoire <span className="muted">(optionnel — 8 car. min., majuscule, minuscule et chiffre)</span>
             <input
+              type="password"
               value={form.tempPassword}
               onChange={(e) => setForm({ ...form, tempPassword: e.target.value })}
               placeholder="Généré automatiquement"
+              autoComplete="new-password"
             />
           </label>
           <div className="form-actions">

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db, logAudit } from '../db.js';
 import { requireAuth, requireRole } from '../middleware.js';
+import { idOrNull, inRange, numberOrNull, text } from '../validate.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -63,15 +64,20 @@ router.get('/', (req, res) => {
   res.json({ observations: db.prepare(sql).all(...params).map(toObservation) });
 });
 
+const OBSERVED_AT_RE = /^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?$/;
+
 router.post('/', requireRole('admin', 'contributeur'), (req, res) => {
-  const note = String(req.body?.note ?? '').trim();
-  const animalId = req.body?.animalId ? Number(req.body.animalId) : null;
-  const plantId = req.body?.plantId ? Number(req.body.plantId) : null;
-  const observedAt = String(req.body?.observedAt ?? '').trim() || new Date().toISOString().slice(0, 19).replace('T', ' ');
-  const latitude = req.body?.latitude !== undefined && req.body?.latitude !== '' ? Number(req.body.latitude) : null;
-  const longitude = req.body?.longitude !== undefined && req.body?.longitude !== '' ? Number(req.body.longitude) : null;
+  const note = text(req.body?.note, 5000);
+  const animalId = idOrNull(req.body?.animalId);
+  const plantId = idOrNull(req.body?.plantId);
+  const observedAt = text(req.body?.observedAt, 19) || new Date().toISOString().slice(0, 19).replace('T', ' ');
+  const latitude = numberOrNull(req.body?.latitude);
+  const longitude = numberOrNull(req.body?.longitude);
 
   if (!note) return res.status(400).json({ error: 'La note d’observation est obligatoire' });
+  if (!observedAt || Number.isNaN(new Date(observedAt.replace(' ', 'T')).getTime()) || !OBSERVED_AT_RE.test(observedAt)) {
+    return res.status(400).json({ error: 'Date d’observation invalide' });
+  }
   if (!animalId && !plantId) return res.status(400).json({ error: 'Liez l’observation à un animal ou une plante' });
   if (animalId && plantId) return res.status(400).json({ error: 'Choisissez un seul sujet (animal ou plante)' });
   if (animalId && !db.prepare('SELECT 1 FROM animals WHERE id = ?').get(animalId)) {
@@ -80,8 +86,8 @@ router.post('/', requireRole('admin', 'contributeur'), (req, res) => {
   if (plantId && !db.prepare('SELECT 1 FROM plants WHERE id = ?').get(plantId)) {
     return res.status(400).json({ error: 'Plante inconnue' });
   }
-  if ((latitude !== null && (Number.isNaN(latitude) || latitude < -90 || latitude > 90)) ||
-      (longitude !== null && (Number.isNaN(longitude) || longitude < -180 || longitude > 180))) {
+  if ((latitude !== null && (Number.isNaN(latitude) || !inRange(latitude, -90, 90))) ||
+      (longitude !== null && (Number.isNaN(longitude) || !inRange(longitude, -180, 180)))) {
     return res.status(400).json({ error: 'Coordonnées GPS invalides' });
   }
 
@@ -108,18 +114,26 @@ router.patch('/:id', (req, res) => {
     return res.status(400).json({ error: 'Une observation validée ne peut plus être modifiée' });
   }
 
-  const note = req.body?.note !== undefined ? String(req.body.note).trim() : existing.note;
+  const note = req.body?.note !== undefined ? text(req.body.note, 5000) : existing.note;
   if (!note) return res.status(400).json({ error: 'La note ne peut pas être vide' });
+
+  const observedAt = req.body?.observedAt !== undefined
+    ? text(req.body.observedAt, 19)
+    : existing.observed_at;
+  if (!OBSERVED_AT_RE.test(observedAt) || Number.isNaN(new Date(observedAt.replace(' ', 'T')).getTime())) {
+    return res.status(400).json({ error: 'Date d’observation invalide' });
+  }
+
+  const latitude = req.body?.latitude !== undefined ? numberOrNull(req.body.latitude) : existing.latitude;
+  const longitude = req.body?.longitude !== undefined ? numberOrNull(req.body.longitude) : existing.longitude;
+  if ((latitude !== null && (Number.isNaN(latitude) || !inRange(latitude, -90, 90))) ||
+      (longitude !== null && (Number.isNaN(longitude) || !inRange(longitude, -180, 180)))) {
+    return res.status(400).json({ error: 'Coordonnées GPS invalides' });
+  }
 
   db.prepare(
     `UPDATE observations SET note = ?, observed_at = ?, latitude = ?, longitude = ? WHERE id = ?`
-  ).run(
-    note,
-    req.body?.observedAt !== undefined ? String(req.body.observedAt) : existing.observed_at,
-    req.body?.latitude !== undefined ? (req.body.latitude === '' ? null : Number(req.body.latitude)) : existing.latitude,
-    req.body?.longitude !== undefined ? (req.body.longitude === '' ? null : Number(req.body.longitude)) : existing.longitude,
-    id
-  );
+  ).run(note, observedAt, latitude, longitude, id);
 
   logAudit(req.user.id, 'observation.update', `observation:${id}`);
   res.json({ observation: toObservation(findById(id)) });

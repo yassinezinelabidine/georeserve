@@ -8,6 +8,7 @@ const dataDir = path.resolve(__dirname, '..', 'data');
 fs.mkdirSync(dataDir, { recursive: true });
 
 export const DB_PATH = process.env.DB_PATH || path.join(dataDir, 'georeserve.db');
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
 export const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA journal_mode = WAL');

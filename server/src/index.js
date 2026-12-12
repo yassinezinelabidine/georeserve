@@ -1,9 +1,13 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import multer from 'multer';
-import { migrate } from './db.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { db, migrate } from './db.js';
 import { loadUser } from './middleware.js';
 import { UPLOAD_DIR } from './upload.js';
+import { rateLimit, requireSameOrigin, securityHeaders } from './security.js';
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
 import animalRoutes from './routes/animals.js';
@@ -16,13 +20,27 @@ import exportRoutes from './routes/exports.js';
 import statsRoutes from './routes/stats.js';
 import publicRoutes from './routes/public.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 migrate();
+
+// Optional demo bootstrap for a fresh deployment (see docs/DEPLOYMENT.md).
+if (process.env.AUTO_SEED === '1' && db.prepare('SELECT COUNT(*) AS c FROM users').get().c === 0) {
+  await import('./seed.js');
+}
 
 const app = express();
 app.disable('x-powered-by');
+if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+app.use(securityHeaders);
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.use(loadUser);
+
+// Coarse API protection; the login route has its own stricter limiter.
+app.use('/api', rateLimit({ windowMs: 60_000, max: 300, keyPrefix: 'api' }));
+app.use('/api', requireSameOrigin);
+
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true, name: 'GeoReserve API' }));
@@ -40,6 +58,19 @@ app.use('/api/stats', statsRoutes);
 app.use('/api/public', publicRoutes);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Route inconnue' }));
+
+// Single-service deployment: serve the built React app when available.
+const clientDir = path.resolve(__dirname, '..', '..', 'client', 'dist');
+if (
+  fs.existsSync(path.join(clientDir, 'index.html')) &&
+  (process.env.NODE_ENV === 'production' || process.env.SERVE_CLIENT === '1')
+) {
+  app.use(express.static(clientDir, { index: false, maxAge: '1h' }));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next();
+    res.sendFile(path.join(clientDir, 'index.html'));
+  });
+}
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
@@ -60,6 +91,13 @@ app.use((err, _req, res, _next) => {
 });
 
 const PORT = Number(process.env.PORT) || 4000;
-app.listen(PORT, () => {
-  console.log(`GeoReserve API  ->  http://localhost:${PORT}`);
-});
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMain) {
+  app.listen(PORT, () => {
+    console.log(`GeoReserve API  ->  http://localhost:${PORT}`);
+  });
+}
+
+export { app };
+export default app;

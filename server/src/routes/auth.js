@@ -3,8 +3,13 @@ import bcrypt from 'bcryptjs';
 import { db, logAudit } from '../db.js';
 import { signToken, COOKIE_NAME, COOKIE_OPTIONS } from '../auth.js';
 import { requireAuth } from '../middleware.js';
+import { rateLimit } from '../security.js';
+import { isEmail, passwordIssue, text } from '../validate.js';
 
 const router = Router();
+
+// 10 attempts per 15 minutes per IP + email. Reset on a successful login.
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, keyPrefix: 'login' });
 
 export const toPublicUser = (row) => ({
   id: row.id,
@@ -15,12 +20,15 @@ export const toPublicUser = (row) => ({
   isActive: Boolean(row.is_active),
 });
 
-router.post('/login', (req, res) => {
-  const email = String(req.body?.email ?? '').trim().toLowerCase();
+router.post('/login', loginLimiter, (req, res) => {
+  const email = text(req.body?.email, 254).toLowerCase();
   const password = String(req.body?.password ?? '');
 
   if (!email || !password) {
     return res.status(400).json({ error: 'Email et mot de passe requis' });
+  }
+  if (!isEmail(email) || password.length > 200) {
+    return res.status(401).json({ error: 'Identifiants incorrects' });
   }
 
   const row = db
@@ -36,6 +44,7 @@ router.post('/login', (req, res) => {
     return res.status(401).json({ error: 'Identifiants incorrects' });
   }
 
+  req.rateLimit?.reset();
   res.cookie(COOKIE_NAME, signToken({ id: row.id, role: row.role }), COOKIE_OPTIONS);
   logAudit(row.id, 'auth.login', `user:${row.id}`);
   res.json({ user: toPublicUser(row) });
@@ -55,8 +64,10 @@ router.post('/change-password', requireAuth, (req, res) => {
   const current = String(req.body?.currentPassword ?? '');
   const next = String(req.body?.newPassword ?? '');
 
-  if (next.length < 8) {
-    return res.status(400).json({ error: 'Le nouveau mot de passe doit contenir au moins 8 caractères' });
+  const issue = passwordIssue(next);
+  if (issue) return res.status(400).json({ error: issue });
+  if (next === current) {
+    return res.status(400).json({ error: 'Le nouveau mot de passe doit être différent de l’actuel' });
   }
 
   const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db, logAudit } from '../db.js';
 import { requireAuth, requireRole } from '../middleware.js';
 import { uploadPhoto, deleteUpload } from '../upload.js';
+import { idOrNull, optionalText, text } from '../validate.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -68,11 +69,11 @@ router.get('/:id', (req, res) => {
 });
 
 router.post('/', requireRole('admin', 'contributeur'), uploadPhoto, (req, res) => {
-  const species = String(req.body?.species ?? '').trim();
-  const category = String(req.body?.category ?? '').trim();
-  const commonName = String(req.body?.commonName ?? '').trim() || null;
-  const description = String(req.body?.description ?? '').trim() || null;
-  const zoneId = req.body?.zoneId ? Number(req.body.zoneId) : null;
+  const species = text(req.body?.species, 120);
+  const category = text(req.body?.category, 40);
+  const commonName = optionalText(req.body?.commonName, 120);
+  const description = optionalText(req.body?.description, 5000);
+  const zoneId = idOrNull(req.body?.zoneId);
 
   const fail = (status, error) => {
     deleteUpload(req.file?.filename);
@@ -113,11 +114,11 @@ router.patch('/:id', uploadPhoto, (req, res) => {
     return res.status(403).json({ error: 'Seul l’auteur ou un admin peut modifier cette fiche' });
   }
 
-  const species = req.body?.species !== undefined ? String(req.body.species).trim() : existing.species;
-  const category = req.body?.category !== undefined ? String(req.body.category).trim() : existing.category;
-  const commonName = req.body?.commonName !== undefined ? String(req.body.commonName).trim() || null : existing.common_name;
-  const description = req.body?.description !== undefined ? String(req.body.description).trim() || null : existing.description;
-  const zoneId = req.body?.zoneId !== undefined ? (req.body.zoneId ? Number(req.body.zoneId) : null) : existing.zone_id;
+  const species = req.body?.species !== undefined ? text(req.body.species, 120) : existing.species;
+  const category = req.body?.category !== undefined ? text(req.body.category, 40) : existing.category;
+  const commonName = req.body?.commonName !== undefined ? optionalText(req.body.commonName, 120) : existing.common_name;
+  const description = req.body?.description !== undefined ? optionalText(req.body.description, 5000) : existing.description;
+  const zoneId = req.body?.zoneId !== undefined ? idOrNull(req.body.zoneId) : existing.zone_id;
 
   const fail = (status, error) => {
     deleteUpload(req.file?.filename);
@@ -126,6 +127,9 @@ router.patch('/:id', uploadPhoto, (req, res) => {
 
   if (!species) return fail(400, 'L’espèce est obligatoire');
   if (!ANIMAL_CATEGORIES.includes(category)) return fail(400, 'Catégorie invalide');
+  if (zoneId && !db.prepare('SELECT 1 FROM zones WHERE id = ?').get(zoneId)) {
+    return fail(400, 'Zone inconnue');
+  }
 
   const wantsVisibilityChange = req.body?.isPublic !== undefined;
   if (wantsVisibilityChange && req.user.role !== 'admin') {

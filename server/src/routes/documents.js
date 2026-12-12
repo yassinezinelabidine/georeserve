@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { db, logAudit } from '../db.js';
 import { requireAuth, requireRole } from '../middleware.js';
 import { uploadDocument, deleteDocumentFile, DOC_DIR } from '../upload.js';
+import { idOrNull, optionalText, tagList, text } from '../validate.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -39,9 +40,7 @@ const findById = (id) => db.prepare(`${BASE_SELECT} WHERE d.id = ?`).get(id);
 const canModify = (user, row) => user.role === 'admin' || row.uploaded_by === user.id;
 
 function parseTags(input) {
-  if (!input) return [];
-  const list = Array.isArray(input) ? input : String(input).split(',');
-  return [...new Set(list.map((t) => t.trim()).filter(Boolean))];
+  return tagList(input, 20, 40);
 }
 
 function setTags(documentId, tags) {
@@ -90,9 +89,9 @@ router.get('/:id', (req, res) => {
 });
 
 router.post('/', requireRole('admin', 'contributeur'), uploadDocument, (req, res) => {
-  const title = String(req.body?.title ?? '').trim();
-  const description = String(req.body?.description ?? '').trim() || null;
-  const categoryId = req.body?.categoryId ? Number(req.body.categoryId) : null;
+  const title = text(req.body?.title, 200);
+  const description = optionalText(req.body?.description, 2000);
+  const categoryId = idOrNull(req.body?.categoryId);
 
   const fail = (status, error) => {
     deleteDocumentFile(req.file?.filename);
@@ -134,16 +133,16 @@ router.patch('/:id', uploadDocument, (req, res) => {
     return res.status(403).json({ error: 'Seul l’auteur ou un admin peut modifier ce document' });
   }
 
-  const title = req.body?.title !== undefined ? String(req.body.title).trim() : existing.title;
+  const title = req.body?.title !== undefined ? text(req.body.title, 200) : existing.title;
   if (!title) {
     deleteDocumentFile(req.file?.filename);
     return res.status(400).json({ error: 'Le titre est obligatoire' });
   }
   const description = req.body?.description !== undefined
-    ? String(req.body.description).trim() || null
+    ? optionalText(req.body.description, 2000)
     : existing.description;
   const categoryId = req.body?.categoryId !== undefined
-    ? (req.body.categoryId ? Number(req.body.categoryId) : null)
+    ? idOrNull(req.body.categoryId)
     : existing.category_id;
   if (categoryId && !db.prepare('SELECT 1 FROM document_categories WHERE id = ?').get(categoryId)) {
     deleteDocumentFile(req.file?.filename);

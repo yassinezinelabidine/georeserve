@@ -3,19 +3,28 @@
 Plateforme de gestion des réserves naturelles — données structurées sur la faune,
 la flore, les observations de terrain et les documents scientifiques.
 
-> État actuel : **Sprint 3** — bibliothèque documentaire, statistiques, exports
-> Excel/PDF et page publique « Découverte » (après les Sprints 1 et 2).
+[![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
+[![Tests](https://img.shields.io/badge/tests-24%20passing-1f6b45)](#tests)
+[![CI](https://github.com/yassinezinelabidine/georeserve/actions/workflows/ci.yml/badge.svg)](https://github.com/yassinezinelabidine/georeserve/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-1f6b45)](LICENSE)
+
+> État actuel : **Sprint 4 — finalisation** : campagne de tests US01–US22,
+> durcissement sécurité, documentation de déploiement et service unique prêt
+> pour Render/Docker.
 
 ## Stack
 
 | Couche | Technologie |
 | ------ | ----------- |
 | Frontend | React 18 + Vite + React Router |
-| Backend | Node.js (Express 4) |
+| Backend | Node.js 24 (Express 4) |
 | Base de données | SQLite embarquée (`node:sqlite`, aucun serveur à installer) |
 | Auth | JWT en cookie httpOnly + bcrypt |
-| Fichiers | multer (photos et documents) |
+| Fichiers | multer (photos publiques, documents privés) |
 | Exports | ExcelJS (`.xlsx`), PDFKit (`.pdf`), CSV UTF-8 |
+| Tests | `node:test` + `fetch` (aucun mock, vraie base temporaire) |
 
 ## Démarrage
 
@@ -34,6 +43,17 @@ npm run dev
 - API : http://localhost:4000
 - Page publique : http://localhost:5173/decouverte
 
+```bash
+# Lancer la campagne de tests (base temporaire, aucune donnée locale touchée)
+npm test
+
+# Build de production
+npm run build
+
+# Service unique : Express sert l'API + le build React
+NODE_ENV=production SERVE_CLIENT=1 npm start
+```
+
 ## Comptes de démonstration
 
 | Rôle | Email | Mot de passe |
@@ -43,6 +63,20 @@ npm run dev
 | Chercheur | `chercheur@georeserve.tn` | `Chercheur@123` |
 
 > ⚠️ Comptes de démo uniquement — à changer avant tout déploiement.
+
+## Aperçu
+
+| Connexion | Tableau de bord |
+| --- | --- |
+| ![Connexion](docs/screenshots/login.png) | ![Tableau de bord](docs/screenshots/dashboard.png) |
+
+| Bibliothèque | Statistiques |
+| --- | --- |
+| ![Bibliothèque](docs/screenshots/documents.png) | ![Statistiques](docs/screenshots/stats.png) |
+
+| Découverte (public) | Animaux |
+| --- | --- |
+| ![Découverte](docs/screenshots/discovery.png) | ![Animaux](docs/screenshots/animals.png) |
 
 ## Fonctionnalités
 
@@ -83,49 +117,90 @@ npm run dev
 - **Visibilité** : un admin peut rendre une fiche animale ou végétale privée ;
   les autres rôles ne peuvent pas modifier ce champ
 
+### Sprint 4 — tests, sécurité & déploiement
+- **24 tests d'acceptation automatisés** (`node:test`) couvrant US01–US22 :
+  auth, RBAC, CRUD, uploads, visibilité, exports, découverte et masquage
+- **Rate limiting** : 10 tentatives de connexion / 15 min par IP+email
+  (réinitialisé après succès) et 300 requêtes API / min par IP
+- **En-têtes de sécurité** : CSP, `X-Content-Type-Options`, `X-Frame-Options`,
+  `Referrer-Policy`, `Permissions-Policy`, HSTS en production, `no-store` sur l'API
+- **Anti-CSRF** : vérification de l'`Origin` sur les requêtes mutantes via
+  `APP_ORIGIN`
+- **Validation serveur** : longueurs maximales, robustesse des mots de passe,
+  plages GPS, formats et tailles de fichiers
+- **Service unique** : Express sert le build React ; `docs/DEPLOYMENT.md`,
+  `render.yaml` et `Dockerfile` fournis
+- **Secret JWT obligatoire** en production (refus de démarrer sans `JWT_SECRET`)
+
+## Sécurité
+
+| Mesure | Implémentation |
+| ------ | -------------- |
+| Mots de passe | bcrypt (coût 10) |
+| Session | JWT 24 h, cookie httpOnly + SameSite=Lax, `Secure` en production |
+| Brute force | Rate limiting connexion (429 + `Retry-After`) |
+| CSRF | `Origin` vérifiée sur POST/PATCH/DELETE quand `APP_ORIGIN` est défini |
+| XSS | CSP restrictive, `nosniff`, aucune injection HTML côté client |
+| Documents privés | Hors du dossier statique, servis uniquement par routes auth |
+| Données publiques | Masquage serveur des auteurs, GPS et fiches privées |
+| Entrées | Longueurs, enums, coordonnées et mots de passe validés côté serveur |
+
+## Tests
+
+```bash
+npm test
+```
+
+La suite démarre l'API sur un port aléatoire avec une base SQLite et des dossiers
+d'upload temporaires, puis exerce les parcours réels via HTTP :
+
+| Domaine | Couverture |
+| ------- | ---------- |
+| Authentification | login, mauvais mot de passe, `/me`, logout, brute force |
+| Utilisateurs | création, rôles, auto-verrouillage, liste admin |
+| Faune / flore | CRUD, photo, recherche, validation d'entrées |
+| Observations | création, visibilité chercheur, validation admin, GPS |
+| Bibliothèque | upload PDF, refus texte, download auth, filtres format/tag |
+| Statistiques | compteurs, journal d'audit réservé aux admins |
+| Exports | signatures XLSX (`PK`), PDF (`%PDF-`) et CSV (BOM UTF-8) |
+| Public | fiches publiques uniquement, absence d'auteur/GPS, 403 sur privé |
+
 ## Structure
 
 ```
 georeserve/
 ├── server/
 │   ├── src/
-│   │   ├── index.js        # Bootstrap Express
-│   │   ├── db.js           # Connexion SQLite + schéma + audit
+│   │   ├── index.js        # Bootstrap Express (API + client en production)
+│   │   ├── db.js           # SQLite + schéma + audit
 │   │   ├── auth.js         # JWT + options du cookie
+│   │   ├── security.js     # En-têtes, rate limiting, contrôle d'origine
+│   │   ├── validate.js     # Validation et normalisation des entrées
 │   │   ├── middleware.js   # loadUser / requireAuth / requireRole
 │   │   ├── seed.js         # Rôles, comptes, données et documents de démo
-│   │   ├── upload.js       # Téléversements (photos publiques, documents privés)
-│   │   └── routes/
-│   │       ├── auth.js               # login, logout, me, change-password
-│   │       ├── users.js              # CRUD utilisateurs (admin)
-│   │       ├── animals.js            # CRUD fiches animales (auteur/admin)
-│   │       ├── plants.js             # CRUD fiches plantes (auteur/admin)
-│   │       ├── observations.js       # CRUD + validation admin
-│   │       ├── zones.js              # Réserves / zones (lecture)
-│   │       ├── documents.js          # Bibliothèque + upload/download
-│   │       ├── documentCategories.js # Catégories (admin)
-│   │       ├── exports.js            # Exports Excel / PDF / CSV
-│   │       ├── stats.js              # Indicateurs du tableau de bord
-│   │       └── public.js             # API publique « Découverte »
+│   │   ├── upload.js       # Photos publiques, documents privés
+│   │   └── routes/         # auth, users, animals, plants, observations,
+│   │                       # zones, documents, categories, exports, stats, public
+│   ├── test/api.test.js    # 24 tests d'acceptation US01–US22
 │   ├── data/               # base georeserve.db (ignorée par git)
 │   ├── uploads/            # photos téléversées (ignorées par git)
 │   └── documents/          # fichiers de la bibliothèque (ignorés par git)
-└── client/
-    └── src/
-        ├── App.jsx         # routes protégées + page publique
-        ├── auth.jsx        # contexte d'authentification
-        ├── api.js          # fetch helper
-        ├── components/     # Shell, Modal
-        ├── styles.css      # design system (vert forêt)
-        └── pages/          # Login, Dashboard, Users, Animals, Plants,
-                            # Observations, Documents, Stats, Discovery
+├── client/
+│   └── src/                # React : pages, composants, styles
+├── docs/
+│   ├── DEPLOYMENT.md       # Render, Docker, VPS, sauvegardes
+│   └── screenshots/        # captures pour le README
+├── Dockerfile
+├── render.yaml
+└── package.json            # workspaces server + client
 ```
 
 ## API
 
 | Méthode | Route | Accès |
 | ------- | ----- | ----- |
-| POST | `/api/auth/login` | public |
+| GET  | `/api/health` | public |
+| POST | `/api/auth/login` | public (rate limité) |
 | POST | `/api/auth/logout` | connecté |
 | GET  | `/api/auth/me` | connecté |
 | POST | `/api/auth/change-password` | connecté |
@@ -156,20 +231,15 @@ georeserve/
 Les photos sont servies sur `/uploads/<fichier>`. Les documents de la
 bibliothèque ne sont accessibles que via les routes authentifiées ci-dessus.
 
-## Qualité
+## Déploiement
 
-Les parcours Sprint 3 ont été vérifiés par tests d'API (55 assertions) et par un
-contrôle headless de l'interface sur les 7 routes (aucune erreur console) :
+Guide complet : [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-- upload PDF accepté, fichier texte refusé, téléchargement authentifié (401 sinon)
-- filtres format/tag et règles auteur/admin (403 sinon)
-- exports Excel (`PK…`), PDF (`%PDF-`) et CSV pour les 4 modules
-- statistiques et masquage du journal d'audit pour les non-admins
-- page publique : fiche privée absente et accès direct refusé (403), pas d'auteur
-  ni de GPS exposé
-- bascule de visibilité réservée à l'admin
+- **Render** : blueprint `render.yaml` (disque persistant, `JWT_SECRET` généré).
+- **Docker** : `Dockerfile` + volume `/data` pour SQLite et les fichiers.
+- **VPS** : `npm run build` puis `NODE_ENV=production SERVE_CLIENT=1 npm start`
+  derrière Caddy/Nginx.
 
-## Prochaines étapes
+## Licence
 
-- **Sprint 4** : campagne de tests US01–US20, durcissement (rate limiting,
-  en-têtes de sécurité), documentation de déploiement et mise en ligne démo.
+[MIT](LICENSE) © 2026 Yassine Zinelabidine

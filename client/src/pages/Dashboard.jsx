@@ -6,6 +6,7 @@ const MODULES = [
   { title: 'Observations', text: 'Notes de terrain, validation admin', sprint: 'Sprint 2 ✓', ready: true },
   { title: 'Bibliothèque', text: 'Documents PDF/JPG, catégories et tags', sprint: 'Sprint 3 ✓', ready: true },
   { title: 'Statistiques', text: 'Tableaux de bord et exports PDF/Excel', sprint: 'Sprint 3 ✓', ready: true },
+  { title: 'Découverte', text: 'Vitrine publique, fiches et données masquées', sprint: 'Sprint 3 ✓', ready: true },
   { title: 'Utilisateurs', text: 'Comptes, rôles et permissions', sprint: 'Sprint 1 ✓', ready: true },
 ];
 
@@ -27,20 +28,18 @@ export default function Dashboard() {
       <section className="cards">
         <div className="card stat">
           <span className="stat-label">Sprint en cours</span>
-          <strong>Sprint 3</strong>
-          <span className="muted">Bibliothèque &amp; statistiques</span>
+          <strong>Sprint 4</strong>
+          <span className="muted">Tests, sécurité &amp; déploiement</span>
         </div>
         <div className="card stat">
-          <span className="stat-label">Utilisateurs</span>
-          <strong>{user.role === 'admin' ? 'Gérer' : '—'}</strong>
-          <span className="muted">
-            {user.role === 'admin' ? 'Comptes et rôles disponibles' : 'Accès réservé aux admins'}
-          </span>
+          <span className="stat-label">Qualité</span>
+          <strong>24 tests</strong>
+          <span className="muted">US01–US22 automatisés</span>
         </div>
         <div className="card stat">
           <span className="stat-label">Prochaine étape</span>
-          <strong>Tests</strong>
-          <span className="muted">Cas de test &amp; déploiement</span>
+          <strong>Déploiement</strong>
+          <span className="muted">Render · Docker · VPS</span>
         </div>
       </section>
 

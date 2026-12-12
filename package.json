@@ -11,6 +11,9 @@
     "dev:server": "npm --workspace server run dev",
     "dev:client": "npm --workspace client run dev",
     "seed": "npm --workspace server run seed",
+    "test": "npm --workspace server test",
+    "start": "npm --workspace server start",
+    "screenshots": "node scripts/screenshots.mjs",
     "build": "npm --workspace client run build"
   },
   "devDependencies": {

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db, logAudit } from '../db.js';
 import { requireAuth, requireRole } from '../middleware.js';
 import { uploadPhoto, deleteUpload } from '../upload.js';
+import { idOrNull, optionalText, text } from '../validate.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -62,13 +63,13 @@ router.get('/:id', (req, res) => {
 });
 
 router.post('/', requireRole('admin', 'contributeur'), uploadPhoto, (req, res) => {
-  const scientificName = String(req.body?.scientificName ?? '').trim();
-  const commonName = String(req.body?.commonName ?? '').trim() || null;
-  const family = String(req.body?.family ?? '').trim() || null;
-  const soilType = String(req.body?.soilType ?? '').trim() || null;
-  const floweringPeriod = String(req.body?.floweringPeriod ?? '').trim() || null;
-  const description = String(req.body?.description ?? '').trim() || null;
-  const zoneId = req.body?.zoneId ? Number(req.body.zoneId) : null;
+  const scientificName = text(req.body?.scientificName, 120);
+  const commonName = optionalText(req.body?.commonName, 120);
+  const family = optionalText(req.body?.family, 120);
+  const soilType = optionalText(req.body?.soilType, 120);
+  const floweringPeriod = optionalText(req.body?.floweringPeriod, 120);
+  const description = optionalText(req.body?.description, 5000);
+  const zoneId = idOrNull(req.body?.zoneId);
 
   const fail = (status, error) => {
     deleteUpload(req.file?.filename);
@@ -111,11 +112,11 @@ router.patch('/:id', uploadPhoto, (req, res) => {
     return res.status(403).json({ error: 'Seul l’auteur ou un admin peut modifier cette fiche' });
   }
 
-  const field = (key, col) =>
-    req.body?.[key] !== undefined ? String(req.body[key]).trim() || null : existing[col];
+  const field = (key, col, max = 120) =>
+    req.body?.[key] !== undefined ? optionalText(req.body[key], max) : existing[col];
 
   const scientificName = req.body?.scientificName !== undefined
-    ? String(req.body.scientificName).trim()
+    ? text(req.body.scientificName, 120)
     : existing.scientific_name;
   if (!scientificName) {
     deleteUpload(req.file?.filename);
@@ -123,8 +124,12 @@ router.patch('/:id', uploadPhoto, (req, res) => {
   }
 
   const zoneId = req.body?.zoneId !== undefined
-    ? (req.body.zoneId ? Number(req.body.zoneId) : null)
+    ? idOrNull(req.body.zoneId)
     : existing.zone_id;
+  if (zoneId && !db.prepare('SELECT 1 FROM zones WHERE id = ?').get(zoneId)) {
+    deleteUpload(req.file?.filename);
+    return res.status(400).json({ error: 'Zone inconnue' });
+  }
   const photo = req.file?.filename ?? existing.photo_path;
 
   const wantsVisibilityChange = req.body?.isPublic !== undefined;
@@ -147,7 +152,7 @@ router.patch('/:id', uploadPhoto, (req, res) => {
     field('family', 'family'),
     field('soilType', 'soil_type'),
     field('floweringPeriod', 'flowering_period'),
-    field('description', 'description'),
+    field('description', 'description', 5000),
     photo,
     zoneId,
     isPublic,

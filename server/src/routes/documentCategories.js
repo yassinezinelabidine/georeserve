@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db, logAudit } from '../db.js';
 import { requireAuth, requireRole } from '../middleware.js';
+import { text } from '../validate.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -18,7 +19,7 @@ router.get('/', (_req, res) => {
 });
 
 router.post('/', requireRole('admin'), (req, res) => {
-  const name = String(req.body?.name ?? '').trim();
+  const name = text(req.body?.name, 80);
   if (!name) return res.status(400).json({ error: 'Le nom est obligatoire' });
   if (db.prepare('SELECT 1 FROM document_categories WHERE name = ?').get(name)) {
     return res.status(409).json({ error: 'Cette catégorie existe déjà' });
@@ -32,7 +33,7 @@ router.post('/', requireRole('admin'), (req, res) => {
 
 router.patch('/:id', requireRole('admin'), (req, res) => {
   const id = Number(req.params.id);
-  const name = String(req.body?.name ?? '').trim();
+  const name = text(req.body?.name, 80);
   const existing = db.prepare('SELECT * FROM document_categories WHERE id = ?').get(id);
   if (!existing) return res.status(404).json({ error: 'Catégorie introuvable' });
   if (!name) return res.status(400).json({ error: 'Le nom est obligatoire' });

@@ -1,6 +1,11 @@
 import jwt from 'jsonwebtoken';
 
-const SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me';
+const DEV_SECRET = 'dev-only-secret-change-me';
+const SECRET = process.env.JWT_SECRET || DEV_SECRET;
+
+if (process.env.NODE_ENV === 'production' && SECRET === DEV_SECRET) {
+  throw new Error('JWT_SECRET doit être défini en production (voir docs/DEPLOYMENT.md)');
+}
 
 export const COOKIE_NAME = 'gr_token';
 export const COOKIE_OPTIONS = {

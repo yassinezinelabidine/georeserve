@@ -6,8 +6,12 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export const UPLOAD_DIR = path.resolve(__dirname, '..', 'uploads');   // photos (public)
-export const DOC_DIR = path.resolve(__dirname, '..', 'documents');    // library files (private)
+export const UPLOAD_DIR = process.env.UPLOAD_DIR
+  ? path.resolve(process.env.UPLOAD_DIR)
+  : path.resolve(__dirname, '..', 'uploads');   // photos (public)
+export const DOC_DIR = process.env.DOC_DIR
+  ? path.resolve(process.env.DOC_DIR)
+  : path.resolve(__dirname, '..', 'documents'); // library files (private)
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 fs.mkdirSync(DOC_DIR, { recursive: true });

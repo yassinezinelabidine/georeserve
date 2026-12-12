@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: georeserve
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_CLIENT
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      # Set this to the public URL after the first deploy, e.g.
+      # https://georeserve.onrender.com
+      - key: APP_ORIGIN
+        sync: false
+      # Creates demo accounts/data only when the database is empty.
+      # Change the demo passwords after the first deploy.
+      - key: AUTO_SEED
+        value: "1"
+      - key: DB_PATH
+        value: /var/data/georeserve.db
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: DOC_DIR
+        value: /var/data/documents
+    disk:
+      name: georeserve-data
+      mountPath: /var/data
+      sizeGB: 1

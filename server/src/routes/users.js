@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { db, logAudit } from '../db.js';
 import { requireAuth, requireRole } from '../middleware.js';
 import { toPublicUser } from './auth.js';
+import { isEmail, passwordIssue, text } from '../validate.js';
 
 const router = Router();
 
@@ -11,15 +12,18 @@ const router = Router();
 router.use(requireAuth, requireRole('admin'));
 
 const ASSIGNABLE_ROLES = ['admin', 'contributeur', 'chercheur'];
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const makeTempPassword = () => `${crypto.randomBytes(9).toString('base64url')}aA1`;
 
 const roleId = (name) => db.prepare('SELECT id FROM roles WHERE name = ?').get(name)?.id;
 
-const selectUser = db.prepare(
+// Prepared lazily so importing the route on a fresh database does not fail
+// before migrate() has created the tables.
+const selectUser = (id) => db.prepare(
   `SELECT u.*, r.name AS role
    FROM users u JOIN roles r ON r.id = u.role_id
    WHERE u.id = ?`
-);
+).get(id);
 
 function listUsers() {
   return db
@@ -37,24 +41,24 @@ router.get('/', (_req, res) => {
 });
 
 router.post('/', (req, res) => {
-  const firstName = String(req.body?.firstName ?? '').trim();
-  const lastName = String(req.body?.lastName ?? '').trim();
-  const email = String(req.body?.email ?? '').trim().toLowerCase();
-  const role = String(req.body?.role ?? '').trim();
-  const tempPassword = String(req.body?.tempPassword ?? '') || crypto.randomBytes(6).toString('base64url');
+  const firstName = text(req.body?.firstName, 80);
+  const lastName = text(req.body?.lastName, 80);
+  const email = text(req.body?.email, 254).toLowerCase();
+  const role = text(req.body?.role, 20);
+  const provided = String(req.body?.tempPassword ?? '');
+  const tempPassword = provided || makeTempPassword();
 
   if (!firstName || !lastName || !email) {
     return res.status(400).json({ error: 'Nom, prénom et email sont obligatoires' });
   }
-  if (!EMAIL_RE.test(email)) {
+  if (!isEmail(email)) {
     return res.status(400).json({ error: 'Adresse email invalide' });
   }
   if (!ASSIGNABLE_ROLES.includes(role)) {
     return res.status(400).json({ error: 'Rôle invalide' });
   }
-  if (tempPassword.length < 8) {
-    return res.status(400).json({ error: 'Le mot de passe provisoire doit contenir au moins 8 caractères' });
-  }
+  const issue = passwordIssue(tempPassword);
+  if (issue) return res.status(400).json({ error: issue });
   if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) {
     return res.status(409).json({ error: 'Cet email est déjà utilisé' });
   }
@@ -69,12 +73,12 @@ router.post('/', (req, res) => {
   const id = Number(info.lastInsertRowid);
   logAudit(req.user.id, 'user.create', `user:${id}`, { email, role });
 
-  res.status(201).json({ user: toPublicUser(selectUser.get(id)), tempPassword });
+  res.status(201).json({ user: toPublicUser(selectUser(id)), tempPassword });
 });
 
 router.patch('/:id', (req, res) => {
   const id = Number(req.params.id);
-  const existing = selectUser.get(id);
+  const existing = selectUser(id);
   if (!existing) return res.status(404).json({ error: 'Utilisateur introuvable' });
 
   const isSelf = id === req.user.id;
@@ -85,9 +89,9 @@ router.patch('/:id', (req, res) => {
     return res.status(400).json({ error: 'Vous ne pouvez pas retirer votre propre rôle admin ni désactiver votre compte' });
   }
 
-  const firstName = req.body?.firstName !== undefined ? String(req.body.firstName).trim() : existing.first_name;
-  const lastName = req.body?.lastName !== undefined ? String(req.body.lastName).trim() : existing.last_name;
-  const role = req.body?.role !== undefined ? String(req.body.role) : existing.role;
+  const firstName = req.body?.firstName !== undefined ? text(req.body.firstName, 80) : existing.first_name;
+  const lastName = req.body?.lastName !== undefined ? text(req.body.lastName, 80) : existing.last_name;
+  const role = req.body?.role !== undefined ? text(req.body.role, 20) : existing.role;
   const isActive = req.body?.isActive !== undefined ? (req.body.isActive ? 1 : 0) : existing.is_active;
 
   if (!firstName || !lastName) {
@@ -108,7 +112,7 @@ router.patch('/:id', (req, res) => {
     isActive: Boolean(isActive) !== Boolean(existing.is_active) ? Boolean(isActive) : undefined,
   });
 
-  res.json({ user: toPublicUser(selectUser.get(id)) });
+  res.json({ user: toPublicUser(selectUser(id)) });
 });
 
 // Deactivate instead of hard delete (US18), records will be reassigned in later sprints.
@@ -118,7 +122,7 @@ router.delete('/:id', (req, res) => {
     return res.status(400).json({ error: 'Vous ne pouvez pas supprimer votre propre compte' });
   }
 
-  const existing = selectUser.get(id);
+  const existing = selectUser(id);
   if (!existing) return res.status(404).json({ error: 'Utilisateur introuvable' });
 
   db.prepare("UPDATE users SET is_active = 0, updated_at = datetime('now') WHERE id = ?").run(id);
