@@ -4,8 +4,8 @@ const MODULES = [
   { title: 'Animaux', text: 'Fiches espèces, photos et catégories', sprint: 'Sprint 2 ✓', ready: true },
   { title: 'Flore', text: 'Fiches plantes, sol, période de floraison', sprint: 'Sprint 2 ✓', ready: true },
   { title: 'Observations', text: 'Notes de terrain, validation admin', sprint: 'Sprint 2 ✓', ready: true },
-  { title: 'Bibliothèque', text: 'Documents PDF/JPG, catégories et tags', sprint: 'Sprint 3' },
-  { title: 'Statistiques', text: 'Tableaux de bord et exports PDF/Excel', sprint: 'Sprint 3' },
+  { title: 'Bibliothèque', text: 'Documents PDF/JPG, catégories et tags', sprint: 'Sprint 3 ✓', ready: true },
+  { title: 'Statistiques', text: 'Tableaux de bord et exports PDF/Excel', sprint: 'Sprint 3 ✓', ready: true },
   { title: 'Utilisateurs', text: 'Comptes, rôles et permissions', sprint: 'Sprint 1 ✓', ready: true },
 ];
 
@@ -27,8 +27,8 @@ export default function Dashboard() {
       <section className="cards">
         <div className="card stat">
           <span className="stat-label">Sprint en cours</span>
-          <strong>Sprint 2</strong>
-          <span className="muted">Faune, flore &amp; observations</span>
+          <strong>Sprint 3</strong>
+          <span className="muted">Bibliothèque &amp; statistiques</span>
         </div>
         <div className="card stat">
           <span className="stat-label">Utilisateurs</span>
@@ -39,8 +39,8 @@ export default function Dashboard() {
         </div>
         <div className="card stat">
           <span className="stat-label">Prochaine étape</span>
-          <strong>Sprint 3</strong>
-          <span className="muted">Bibliothèque &amp; statistiques</span>
+          <strong>Tests</strong>
+          <span className="muted">Cas de test &amp; déploiement</span>
         </div>
       </section>
 

@@ -4,7 +4,7 @@ import { useAuth } from '../auth.jsx';
 import Modal from '../components/Modal.jsx';
 
 const CATEGORIES = ['Mammifère', 'Oiseau', 'Reptile', 'Amphibien', 'Poisson', 'Insecte', 'Autre'];
-const EMPTY = { species: '', commonName: '', category: 'Mammifère', description: '', zoneId: '' };
+const EMPTY = { species: '', commonName: '', category: 'Mammifère', description: '', zoneId: '', isPublic: true };
 
 export default function Animals() {
   const { user } = useAuth();
@@ -49,6 +49,7 @@ export default function Animals() {
         category: a.category,
         description: a.description ?? '',
         zoneId: a.zoneId ?? '',
+        isPublic: a.isPublic !== false,
       },
       file: null,
     });
@@ -60,7 +61,11 @@ export default function Animals() {
     setError('');
     try {
       const fd = new FormData();
-      Object.entries(form.fields).forEach(([k, v]) => fd.append(k, v));
+      Object.entries(form.fields).forEach(([k, v]) => {
+        // Visibility is an admin-only field: never send it for other roles.
+        if (k === 'isPublic' && user.role !== 'admin') return;
+        fd.append(k, v);
+      });
       if (form.file) fd.append('photo', form.file);
 
       const data = form.editing
@@ -97,7 +102,13 @@ export default function Animals() {
           <h1>Animaux</h1>
           <p className="muted">Fiches espèces, photos et zones (PB4 · PB6 · PB7).</p>
         </div>
-        {canWrite && <button className="btn primary" onClick={openCreate}>+ Ajouter un animal</button>}
+        {canWrite && (
+          <div className="head-actions">
+            <a className="btn" href="/api/exports/animals?format=xlsx">Excel</a>
+            <a className="btn" href="/api/exports/animals?format=pdf">PDF</a>
+            <button className="btn primary" onClick={openCreate}>+ Ajouter un animal</button>
+          </div>
+        )}
       </header>
 
       {error && <div className="alert danger">{error}</div>}
@@ -133,7 +144,10 @@ export default function Animals() {
               <div className="animal-body">
                 <div className="animal-top">
                   <h3>{a.species}</h3>
-                  <span className="pill">{a.category}</span>
+                  <span>
+                    {user.role === 'admin' && !a.isPublic && <span className="pill private">Privé</span>}
+                    <span className="pill">{a.category}</span>
+                  </span>
                 </div>
                 {a.commonName && <p className="muted">{a.commonName}</p>}
                 <p className="zone">📍 {a.zoneName ? `${a.zoneName} · ${a.reserveName}` : 'Zone non précisée'}</p>
@@ -222,6 +236,16 @@ export default function Animals() {
               Photo (JPEG/PNG/WebP, 5 Mo max.)
               <input type="file" accept="image/*" onChange={(e) => setForm({ ...form, file: e.target.files[0] ?? null })} />
             </label>
+            {user.role === 'admin' && (
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={form.fields.isPublic !== false}
+                  onChange={(e) => setForm({ ...form, fields: { ...form.fields, isPublic: e.target.checked } })}
+                />
+                Visible sur la page publique « Découverte »
+              </label>
+            )}
             <div className="form-actions">
               <button type="button" className="btn" onClick={() => setForm(null)}>Annuler</button>
               <button className="btn primary" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>

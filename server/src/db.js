@@ -104,13 +104,57 @@ export function migrate() {
       created_at   TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS document_categories (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      name       TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS documents (
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      title         TEXT NOT NULL,
+      description   TEXT,
+      category_id   INTEGER REFERENCES document_categories(id),
+      file_path     TEXT NOT NULL,
+      original_name TEXT NOT NULL,
+      mime          TEXT NOT NULL,
+      size          INTEGER NOT NULL DEFAULT 0,
+      uploaded_by   INTEGER REFERENCES users(id),
+      created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS tags (
+      id   INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE
+    );
+
+    CREATE TABLE IF NOT EXISTS document_tags (
+      document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+      tag_id      INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+      PRIMARY KEY (document_id, tag_id)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_users_role ON users(role_id);
     CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at);
     CREATE INDEX IF NOT EXISTS idx_animals_category ON animals(category);
     CREATE INDEX IF NOT EXISTS idx_animals_zone ON animals(zone_id);
     CREATE INDEX IF NOT EXISTS idx_plants_zone ON plants(zone_id);
     CREATE INDEX IF NOT EXISTS idx_obs_status ON observations(status);
+    CREATE INDEX IF NOT EXISTS idx_documents_category ON documents(category_id);
+    CREATE INDEX IF NOT EXISTS idx_documents_created ON documents(created_at);
   `);
+
+  // Columns added after the first release (SQLite has no ADD COLUMN IF NOT EXISTS).
+  ensureColumn('animals', 'is_public', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('plants', 'is_public', 'INTEGER NOT NULL DEFAULT 1');
+}
+
+function ensureColumn(table, column, definition) {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!columns.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
 }
 
 export function logAudit(actorId, action, target = null, details = null) {

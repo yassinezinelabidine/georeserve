@@ -7,6 +7,9 @@ import Users from './pages/Users.jsx';
 import Animals from './pages/Animals.jsx';
 import Plants from './pages/Plants.jsx';
 import Observations from './pages/Observations.jsx';
+import Documents from './pages/Documents.jsx';
+import Stats from './pages/Stats.jsx';
+import Discovery from './pages/Discovery.jsx';
 
 function Loading() {
   return (
@@ -32,6 +35,7 @@ function RequireRole({ role, children }) {
 export default function App() {
   return (
     <Routes>
+      <Route path="/decouverte" element={<Discovery />} />
       <Route path="/login" element={<Login />} />
       <Route element={<RequireAuth />}>
         <Route element={<Shell />}>
@@ -39,6 +43,8 @@ export default function App() {
           <Route path="animaux" element={<Animals />} />
           <Route path="plantes" element={<Plants />} />
           <Route path="observations" element={<Observations />} />
+          <Route path="documents" element={<Documents />} />
+          <Route path="statistiques" element={<Stats />} />
           <Route
             path="utilisateurs"
             element={

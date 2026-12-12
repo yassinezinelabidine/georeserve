@@ -20,6 +20,7 @@ const toPlant = (r) => ({
   reserveName: r.reserve_name ?? null,
   author: r.author ?? null,
   createdBy: r.created_by,
+  isPublic: Boolean(r.is_public),
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -79,15 +80,19 @@ router.post('/', requireRole('admin', 'contributeur'), uploadPhoto, (req, res) =
     return fail(400, 'Zone inconnue');
   }
 
+  const isPublic = req.user.role === 'admin' && req.body?.isPublic !== undefined
+    ? (req.body.isPublic === 'false' || req.body.isPublic === '0' ? 0 : 1)
+    : 1;
+
   const info = db
     .prepare(
       `INSERT INTO plants
          (scientific_name, common_name, family, soil_type, flowering_period,
-          description, photo_path, zone_id, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          description, photo_path, zone_id, created_by, is_public)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(scientificName, commonName, family, soilType, floweringPeriod,
-         description, req.file?.filename ?? null, zoneId, req.user.id);
+         description, req.file?.filename ?? null, zoneId, req.user.id, isPublic);
 
   const id = Number(info.lastInsertRowid);
   logAudit(req.user.id, 'plant.create', `plant:${id}`, { scientificName });
@@ -122,9 +127,19 @@ router.patch('/:id', uploadPhoto, (req, res) => {
     : existing.zone_id;
   const photo = req.file?.filename ?? existing.photo_path;
 
+  const wantsVisibilityChange = req.body?.isPublic !== undefined;
+  if (wantsVisibilityChange && req.user.role !== 'admin') {
+    deleteUpload(req.file?.filename);
+    return res.status(403).json({ error: 'Seul un admin peut changer la visibilité publique' });
+  }
+  const isPublic = wantsVisibilityChange
+    ? (req.body.isPublic === 'false' || req.body.isPublic === '0' ? 0 : 1)
+    : existing.is_public;
+
   db.prepare(
     `UPDATE plants SET scientific_name = ?, common_name = ?, family = ?, soil_type = ?,
-       flowering_period = ?, description = ?, photo_path = ?, zone_id = ?, updated_at = datetime('now')
+       flowering_period = ?, description = ?, photo_path = ?, zone_id = ?, is_public = ?,
+       updated_at = datetime('now')
      WHERE id = ?`
   ).run(
     scientificName,
@@ -135,6 +150,7 @@ router.patch('/:id', uploadPhoto, (req, res) => {
     field('description', 'description'),
     photo,
     zoneId,
+    isPublic,
     id
   );
 

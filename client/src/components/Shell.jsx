@@ -7,7 +7,8 @@ const NAV = [
   { to: '/animaux', label: 'Animaux' },
   { to: '/plantes', label: 'Flore' },
   { to: '/observations', label: 'Observations' },
-  { to: '/documents', label: 'Bibliothèque', soon: true },
+  { to: '/documents', label: 'Bibliothèque' },
+  { to: '/statistiques', label: 'Statistiques' },
 ];
 
 export default function Shell() {

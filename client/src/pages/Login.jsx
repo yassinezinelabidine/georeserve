@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 
 export default function Login() {
@@ -68,6 +68,9 @@ export default function Login() {
 
         <p className="hint">
           Comptes de démonstration : <code>admin@georeserve.tn</code> / <code>Admin@123</code>
+        </p>
+        <p className="hint">
+          <Link to="/decouverte">Découvrir la réserve sans compte →</Link>
         </p>
       </div>
     </div>

@@ -6,6 +6,7 @@ import Modal from '../components/Modal.jsx';
 const EMPTY = {
   scientificName: '', commonName: '', family: '',
   soilType: '', floweringPeriod: '', description: '', zoneId: '',
+  isPublic: true,
 };
 
 export default function Plants() {
@@ -50,6 +51,7 @@ export default function Plants() {
         floweringPeriod: p.floweringPeriod ?? '',
         description: p.description ?? '',
         zoneId: p.zoneId ?? '',
+        isPublic: p.isPublic !== false,
       },
       file: null,
     });
@@ -61,7 +63,10 @@ export default function Plants() {
     setError('');
     try {
       const fd = new FormData();
-      Object.entries(form.fields).forEach(([k, v]) => fd.append(k, v));
+      Object.entries(form.fields).forEach(([k, v]) => {
+        if (k === 'isPublic' && user.role !== 'admin') return;
+        fd.append(k, v);
+      });
       if (form.file) fd.append('photo', form.file);
 
       const data = form.editing
@@ -98,7 +103,13 @@ export default function Plants() {
           <h1>Plantes</h1>
           <p className="muted">Fiches botaniques, sol et période de floraison (US14).</p>
         </div>
-        {canWrite && <button className="btn primary" onClick={openCreate}>+ Ajouter une plante</button>}
+        {canWrite && (
+          <div className="head-actions">
+            <a className="btn" href="/api/exports/plants?format=xlsx">Excel</a>
+            <a className="btn" href="/api/exports/plants?format=pdf">PDF</a>
+            <button className="btn primary" onClick={openCreate}>+ Ajouter une plante</button>
+          </div>
+        )}
       </header>
 
       {error && <div className="alert danger">{error}</div>}
@@ -128,6 +139,7 @@ export default function Plants() {
               <div className="animal-body">
                 <div className="animal-top">
                   <h3><em>{p.scientificName}</em></h3>
+                  {user.role === 'admin' && !p.isPublic && <span className="pill private">Privé</span>}
                 </div>
                 {p.commonName && <p className="muted">{p.commonName}</p>}
                 <p className="zone">
@@ -153,6 +165,7 @@ export default function Plants() {
                 <div><dt>Floraison</dt><dd>{detail.floweringPeriod || '—'}</dd></div>
                 <div><dt>Zone</dt><dd>{detail.zoneName ? `${detail.zoneName} (${detail.reserveName})` : '—'}</dd></div>
                 <div><dt>Auteur</dt><dd>{detail.author || '—'}</dd></div>
+                <div><dt>Visibilité</dt><dd>{detail.isPublic ? 'Publique' : 'Privée'}</dd></div>
                 <div><dt>Description</dt><dd>{detail.description || '—'}</dd></div>
               </dl>
               <div className="detail-actions">
@@ -235,6 +248,16 @@ export default function Plants() {
               Photo (JPEG/PNG/WebP, 5 Mo max.)
               <input type="file" accept="image/*" onChange={(e) => setForm({ ...form, file: e.target.files[0] ?? null })} />
             </label>
+            {user.role === 'admin' && (
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={form.fields.isPublic !== false}
+                  onChange={(e) => setForm({ ...form, fields: { ...form.fields, isPublic: e.target.checked } })}
+                />
+                Visible sur la page publique « Découverte »
+              </label>
+            )}
             <div className="form-actions">
               <button type="button" className="btn" onClick={() => setForm(null)}>Annuler</button>
               <button className="btn primary" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>

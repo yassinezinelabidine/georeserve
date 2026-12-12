@@ -22,6 +22,7 @@ const toAnimal = (r) => ({
   reserveName: r.reserve_name ?? null,
   author: r.author ?? null,
   createdBy: r.created_by,
+  isPublic: Boolean(r.is_public),
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -84,12 +85,16 @@ router.post('/', requireRole('admin', 'contributeur'), uploadPhoto, (req, res) =
     return fail(400, 'Zone inconnue');
   }
 
+  const isPublic = req.user.role === 'admin' && req.body?.isPublic !== undefined
+    ? (req.body.isPublic === 'false' || req.body.isPublic === '0' ? 0 : 1)
+    : 1;
+
   const info = db
     .prepare(
-      `INSERT INTO animals (species, common_name, category, description, photo_path, zone_id, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO animals (species, common_name, category, description, photo_path, zone_id, created_by, is_public)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(species, commonName, category, description, req.file?.filename ?? null, zoneId, req.user.id);
+    .run(species, commonName, category, description, req.file?.filename ?? null, zoneId, req.user.id, isPublic);
 
   const id = Number(info.lastInsertRowid);
   logAudit(req.user.id, 'animal.create', `animal:${id}`, { species });
@@ -122,12 +127,20 @@ router.patch('/:id', uploadPhoto, (req, res) => {
   if (!species) return fail(400, 'L’espèce est obligatoire');
   if (!ANIMAL_CATEGORIES.includes(category)) return fail(400, 'Catégorie invalide');
 
+  const wantsVisibilityChange = req.body?.isPublic !== undefined;
+  if (wantsVisibilityChange && req.user.role !== 'admin') {
+    return fail(403, 'Seul un admin peut changer la visibilité publique');
+  }
+  const isPublic = wantsVisibilityChange
+    ? (req.body.isPublic === 'false' || req.body.isPublic === '0' ? 0 : 1)
+    : existing.is_public;
+
   const photo = req.file?.filename ?? existing.photo_path;
   db.prepare(
     `UPDATE animals SET species = ?, common_name = ?, category = ?, description = ?,
-       photo_path = ?, zone_id = ?, updated_at = datetime('now')
+       photo_path = ?, zone_id = ?, is_public = ?, updated_at = datetime('now')
      WHERE id = ?`
-  ).run(species, commonName, category, description, photo, zoneId, id);
+  ).run(species, commonName, category, description, photo, zoneId, isPublic, id);
 
   if (req.file?.filename && existing.photo_path) deleteUpload(existing.photo_path);
 

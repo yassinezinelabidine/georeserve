@@ -1,5 +1,9 @@
 import bcrypt from 'bcryptjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import PDFDocument from 'pdfkit';
 import { db, migrate } from './db.js';
+import { DOC_DIR } from './upload.js';
 
 migrate();
 
@@ -12,6 +16,9 @@ const roles = [
 
 const insertRole = db.prepare('INSERT OR IGNORE INTO roles (name, label) VALUES (?, ?)');
 for (const [name, label] of roles) insertRole.run(name, label);
+
+const insertCategory = db.prepare('INSERT OR IGNORE INTO document_categories (name) VALUES (?)');
+for (const name of ['Faune', 'Flore', 'Études', 'Rapports']) insertCategory.run(name);
 
 function upsertUser(firstName, lastName, email, role, password) {
   const roleRow = db.prepare('SELECT id FROM roles WHERE name = ?').get(role);
@@ -63,6 +70,9 @@ if (db.prepare('SELECT COUNT(*) AS c FROM animals').get().c === 0) {
     'Espèce réintroduite dans la réserve.', 1, adminId);
   animal.run('Hyaena hyaena', 'Hyène rayée', 'Mammifère',
     'Prédateur nocturne rarement observé.', 2, contribId);
+
+  // Demo of a record hidden from the public "Découverte" page (US16).
+  db.prepare("UPDATE animals SET is_public = 0 WHERE species = 'Hyaena hyaena'").run();
 }
 
 if (db.prepare('SELECT COUNT(*) AS c FROM plants').get().c === 0) {
@@ -86,6 +96,80 @@ if (db.prepare('SELECT COUNT(*) AS c FROM observations').get().c === 0) {
     'validated', contribId, adminId);
   obs.run(3, 'Traces fraîches près de l’oued, aucune observation directe.', '2026-04-20 21:10:00', 35.01, 9.18,
     'pending', contribId, null);
+}
+
+// Sample library documents so the Bibliothèque and public demo are not empty.
+if (db.prepare('SELECT COUNT(*) AS c FROM documents').get().c === 0) {
+  const categoryId = (name) =>
+    db.prepare('SELECT id FROM document_categories WHERE name = ?').get(name).id;
+
+  const writePdf = (filename, title, lines) =>
+    new Promise((resolve, reject) => {
+      const stream = fs.createWriteStream(path.join(DOC_DIR, filename));
+      const doc = new PDFDocument({ size: 'A4', margin: 56 });
+      doc.pipe(stream);
+      doc.fontSize(20).fillColor('#123524').text(title);
+      doc.moveDown(0.4).fontSize(10).fillColor('#6b7c73')
+        .text('GéoRêserve — document de démonstration');
+      doc.moveDown(1.2).fontSize(12).fillColor('#1c2b24');
+      for (const line of lines) doc.text(line).moveDown(0.6);
+      doc.end();
+      stream.on('finish', resolve);
+      stream.on('error', reject);
+    });
+
+  const insertDoc = db.prepare(
+    `INSERT INTO documents
+       (title, description, category_id, file_path, original_name, mime, size, uploaded_by)
+     VALUES (?, ?, ?, ?, ?, 'application/pdf', ?, ?)`
+  );
+  const insertTag = db.prepare('INSERT OR IGNORE INTO tags (name) VALUES (?)');
+  const findTag = db.prepare('SELECT id FROM tags WHERE name = ?');
+  const linkTag = db.prepare('INSERT OR IGNORE INTO document_tags (document_id, tag_id) VALUES (?, ?)');
+
+  const samples = [
+    {
+      file: 'seed-suivi-gazelles.pdf',
+      title: 'Suivi des gazelles — printemps 2026',
+      description: 'Rapport de terrain sur le groupe de gazelles dorcas de la zone steppique.',
+      category: 'Rapports',
+      tags: ['suivi', 'gazelle', '2026'],
+      lines: [
+        'Trois individus observés au lever du jour près de l’oued.',
+        'Comportement alimentaire dominé par le pâturage d’alfa.',
+        'Prochaine campagne de suivi prévue en juin 2026.',
+      ],
+    },
+    {
+      file: 'seed-inventaire-ichkeul.pdf',
+      title: 'Inventaire floristique du lac Ichkeul',
+      description: 'Premiers relevés de la végétation des roselières.',
+      category: 'Études',
+      tags: ['inventaire', 'flore', 'ichkeul'],
+      lines: [
+        'Phragmites australis domine les roselières littorales.',
+        'Deux stations de relevés installées sur la rive sud.',
+        'Les données seront complétées à la prochaine saison.',
+      ],
+    },
+  ];
+
+  for (const sample of samples) {
+    const abs = path.join(DOC_DIR, sample.file);
+    if (!fs.existsSync(abs)) {
+      await writePdf(sample.file, sample.title, sample.lines);
+    }
+    const size = fs.statSync(abs).size;
+    const id = Number(insertDoc.run(
+      sample.title, sample.description, categoryId(sample.category),
+      sample.file, sample.file, size, adminId
+    ).lastInsertRowid);
+
+    for (const name of sample.tags) {
+      insertTag.run(name);
+      linkTag.run(id, findTag.get(name).id);
+    }
+  }
 }
 
 console.log('Seed complete. Accounts:');

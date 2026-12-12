@@ -7,5 +7,7 @@ server/data/*.db-wal
 server/data/*.db-shm
 server/uploads/*
 !server/uploads/.gitkeep
+server/documents/*
+!server/documents/.gitkeep
 *.log
 .DS_Store

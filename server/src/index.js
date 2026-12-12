@@ -10,6 +10,11 @@ import animalRoutes from './routes/animals.js';
 import plantRoutes from './routes/plants.js';
 import observationRoutes from './routes/observations.js';
 import zoneRoutes from './routes/zones.js';
+import documentRoutes from './routes/documents.js';
+import documentCategoryRoutes from './routes/documentCategories.js';
+import exportRoutes from './routes/exports.js';
+import statsRoutes from './routes/stats.js';
+import publicRoutes from './routes/public.js';
 
 migrate();
 
@@ -28,6 +33,11 @@ app.use('/api/animals', animalRoutes);
 app.use('/api/plants', plantRoutes);
 app.use('/api/observations', observationRoutes);
 app.use('/api/zones', zoneRoutes);
+app.use('/api/documents', documentRoutes);
+app.use('/api/document-categories', documentCategoryRoutes);
+app.use('/api/exports', exportRoutes);
+app.use('/api/stats', statsRoutes);
+app.use('/api/public', publicRoutes);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Route inconnue' }));
 
@@ -35,11 +45,14 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'Route inconnue' })
 app.use((err, _req, res, _next) => {
   if (err instanceof multer.MulterError) {
     const message = err.code === 'LIMIT_FILE_SIZE'
-      ? 'Image trop lourde (5 Mo maximum)'
+      ? 'Fichier trop lourd (5 Mo maximum pour une photo, 15 Mo pour un document)'
       : 'Téléversement invalide';
     return res.status(400).json({ error: message });
   }
   if (err?.message?.includes('Format d’image')) {
+    return res.status(400).json({ error: err.message });
+  }
+  if (err?.message?.includes('Format de document')) {
     return res.status(400).json({ error: err.message });
   }
   console.error(err);
