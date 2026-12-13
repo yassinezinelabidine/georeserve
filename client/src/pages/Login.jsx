@@ -5,8 +5,8 @@ import { useAuth } from '../auth.jsx';
 export default function Login() {
   const { user, loading, login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('admin@georeserve.tn');
-  const [password, setPassword] = useState('Admin@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -67,7 +67,7 @@ export default function Login() {
         </form>
 
         <p className="hint">
-          Comptes de démonstration : <code>admin@georeserve.tn</code> / <code>Admin@123</code>
+          Démo (lecture seule) : <code>chercheur@georeserve.tn</code> / <code>Chercheur@123</code>
         </p>
         <p className="hint">
           <Link to="/decouverte">Découvrir la réserve sans compte →</Link>

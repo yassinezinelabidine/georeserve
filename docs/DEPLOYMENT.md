@@ -47,7 +47,14 @@ de portfolio : aucune carte bancaire, service unique, HTTPS et domaine automatiq
 démonstration, même si la base contient déjà des données : un simple
 redéploiement suffit donc à retirer les mots de passe publics du README, sans
 effacer la base. La variable d'environnement fait foi — un mot de passe changé
-depuis l'interface est réinitialisé au redémarrage suivant.
+depuis l'interface est réinitialisé au redémarrage suivant, et le changement est
+même refusé (403) tant que la variable est définie.
+
+**Démo publique :** gardez `DEMO_ADMIN_PASSWORD` et `DEMO_CONTRIB_PASSWORD`
+générés, mais fixez `DEMO_CHERCHEUR_PASSWORD` à une valeur publiée
+(ex. `Chercheur@123`). Le rôle chercheur est en lecture seule (consultation des
+fiches, des observations validées, de la bibliothèque et des statistiques) : les
+visiteurs peuvent découvrir l'application sans pouvoir la modifier.
 
 **Limites à connaître :**
 

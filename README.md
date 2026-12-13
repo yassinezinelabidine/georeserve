@@ -6,7 +6,7 @@ la flore, les observations de terrain et les documents scientifiques.
 [![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
-[![Tests](https://img.shields.io/badge/tests-28%20passing-1f6b45)](#tests)
+[![Tests](https://img.shields.io/badge/tests-29%20passing-1f6b45)](#tests)
 [![CI](https://github.com/yassinezinelabidine/georeserve/actions/workflows/ci.yml/badge.svg)](https://github.com/yassinezinelabidine/georeserve/actions/workflows/ci.yml)
 [![Démo](https://img.shields.io/badge/d%C3%A9mo-en%20ligne-1f6b45)](https://georeserve.onrender.com)
 [![License](https://img.shields.io/badge/license-MIT-1f6b45)](LICENSE)
@@ -62,19 +62,23 @@ NODE_ENV=production SERVE_CLIENT=1 npm start
 
 ## Comptes de démonstration
 
-| Rôle | Email | Mot de passe |
-| ---- | ----- | ------------ |
-| Administrateur | `admin@georeserve.tn` | `Admin@123` |
-| Contributeur | `contributeur@georeserve.tn` | `Contrib@123` |
-| Chercheur | `chercheur@georeserve.tn` | `Chercheur@123` |
+| Rôle | Email | Mot de passe local | Sur la démo en ligne |
+| ---- | ----- | ------------------ | -------------------- |
+| Administrateur | `admin@georeserve.tn` | `Admin@123` | mot de passe généré, non publié |
+| Contributeur | `contributeur@georeserve.tn` | `Contrib@123` | mot de passe généré, non publié |
+| Chercheur | `chercheur@georeserve.tn` | `Chercheur@123` | ✅ **compte de démonstration public** |
 
-> ⚠️ Ces mots de passe sont **publics** (ils sont dans ce README). Toute instance
-> accessible depuis Internet les remplace via `DEMO_ADMIN_PASSWORD`,
-> `DEMO_CONTRIB_PASSWORD` et `DEMO_CHERCHEUR_PASSWORD` (voir
-> [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
->
-> C'est le cas de la [démo en ligne](https://georeserve.onrender.com) : ses mots
-> de passe sont générés au déploiement et ne sont pas publiés ici.
+Le compte **chercheur** est volontairement public : il permet de parcourir la
+faune, la flore, les observations validées, la bibliothèque et les statistiques,
+sans pouvoir créer, modifier ou supprimer quoi que ce soit. Les comptes
+administrateur et contributeur utilisent des mots de passe générés au
+déploiement.
+
+> ⚠️ Les mots de passe de la colonne « local » sont **publics** (ils sont dans ce
+> README). Toute instance accessible depuis Internet les remplace via
+> `DEMO_ADMIN_PASSWORD`, `DEMO_CONTRIB_PASSWORD` et `DEMO_CHERCHEUR_PASSWORD`
+> (voir [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Un compte dont le mot de passe
+> vient de l'environnement ne peut pas le changer depuis l'interface.
 
 ## Aperçu
 
@@ -130,7 +134,7 @@ NODE_ENV=production SERVE_CLIENT=1 npm start
   les autres rôles ne peuvent pas modifier ce champ
 
 ### Sprint 4 — tests, sécurité & déploiement
-- **28 tests d'acceptation automatisés** (`node:test`) couvrant US01–US22 :
+- **29 tests d'acceptation automatisés** (`node:test`) couvrant US01–US22 :
   auth, RBAC, CRUD, uploads, visibilité, exports, découverte et masquage
 - **Rate limiting** : 10 tentatives de connexion / 15 min par IP+email
   (réinitialisé après succès) et 300 requêtes API / min par IP

@@ -11,6 +11,21 @@ const router = Router();
 // 10 attempts per 15 minutes per IP + email. Reset on a successful login.
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, keyPrefix: 'login' });
 
+// Demo accounts whose password comes from the environment (see
+// src/demoAccounts.js) must not be changeable from the UI: on a public demo,
+// one visitor could otherwise lock the shared account for everybody until the
+// next restart.
+const ENV_MANAGED_ACCOUNTS = {
+  'admin@georeserve.tn': 'DEMO_ADMIN_PASSWORD',
+  'contributeur@georeserve.tn': 'DEMO_CONTRIB_PASSWORD',
+  'chercheur@georeserve.tn': 'DEMO_CHERCHEUR_PASSWORD',
+};
+
+const isEnvManaged = (email) => {
+  const key = ENV_MANAGED_ACCOUNTS[String(email ?? '').toLowerCase()];
+  return Boolean(key && process.env[key]);
+};
+
 export const toPublicUser = (row) => ({
   id: row.id,
   firstName: row.first_name,
@@ -61,6 +76,12 @@ router.get('/me', (req, res) => {
 });
 
 router.post('/change-password', requireAuth, (req, res) => {
+  if (isEnvManaged(req.user.email)) {
+    return res.status(403).json({
+      error: 'Compte de démonstration protégé : son mot de passe est géré par le serveur',
+    });
+  }
+
   const current = String(req.body?.currentPassword ?? '');
   const next = String(req.body?.newPassword ?? '');
 

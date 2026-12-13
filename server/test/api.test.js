@@ -494,3 +494,37 @@ test('US22 — weak passwords and invalid payloads are rejected', async () => {
   const unknown = await anon('GET', '/api/does-not-exist');
   assert.equal(unknown.status, 404);
 });
+
+test('US23 — an environment-managed demo account cannot change its password', async () => {
+  const roleId = db.prepare("SELECT id FROM roles WHERE name = 'chercheur'").get().id;
+  db.prepare(
+    `INSERT INTO users (first_name, last_name, email, password_hash, role_id)
+     VALUES (?, ?, ?, ?, ?)`
+  ).run('Demo', 'Public', 'chercheur@georeserve.tn', bcrypt.hashSync(PASSWORD, 4), roleId);
+
+  // The published demo password (docs/DEPLOYMENT.md): a visitor must not be able
+  // to lock the shared account for everybody else.
+  process.env.DEMO_CHERCHEUR_PASSWORD = PASSWORD;
+
+  const demo = createClient();
+  const login = await demo('POST', '/api/auth/login', {
+    body: { email: 'chercheur@georeserve.tn', password: PASSWORD },
+  });
+  assert.equal(login.status, 200);
+
+  const change = await demo('POST', '/api/auth/change-password', {
+    body: { currentPassword: PASSWORD, newPassword: 'Takeover9Pass' },
+  });
+  assert.equal(change.status, 403);
+  assert.match(change.data.error, /protégé/);
+
+  // Still readable, and the original password still works.
+  const list = await demo('GET', '/api/animals');
+  assert.equal(list.status, 200);
+
+  delete process.env.DEMO_CHERCHEUR_PASSWORD;
+  const again = await demo('POST', '/api/auth/login', {
+    body: { email: 'chercheur@georeserve.tn', password: PASSWORD },
+  });
+  assert.equal(again.status, 200);
+});
