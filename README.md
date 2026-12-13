@@ -6,7 +6,7 @@ la flore, les observations de terrain et les documents scientifiques.
 [![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
-[![Tests](https://img.shields.io/badge/tests-24%20passing-1f6b45)](#tests)
+[![Tests](https://img.shields.io/badge/tests-28%20passing-1f6b45)](#tests)
 [![CI](https://github.com/yassinezinelabidine/georeserve/actions/workflows/ci.yml/badge.svg)](https://github.com/yassinezinelabidine/georeserve/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-1f6b45)](LICENSE)
 
@@ -121,7 +121,7 @@ NODE_ENV=production SERVE_CLIENT=1 npm start
   les autres rôles ne peuvent pas modifier ce champ
 
 ### Sprint 4 — tests, sécurité & déploiement
-- **24 tests d'acceptation automatisés** (`node:test`) couvrant US01–US22 :
+- **28 tests d'acceptation automatisés** (`node:test`) couvrant US01–US22 :
   auth, RBAC, CRUD, uploads, visibilité, exports, découverte et masquage
 - **Rate limiting** : 10 tentatives de connexion / 15 min par IP+email
   (réinitialisé après succès) et 300 requêtes API / min par IP
@@ -185,6 +185,7 @@ georeserve/
 │   │   └── routes/         # auth, users, animals, plants, observations,
 │   │                       # zones, documents, categories, exports, stats, public
 │   ├── test/api.test.js    # 24 tests d'acceptation US01–US22
+│   ├── test/demoPasswords.test.js # rotation des mots de passe de démo
 │   ├── data/               # base georeserve.db (ignorée par git)
 │   ├── uploads/            # photos téléversées (ignorées par git)
 │   └── documents/          # fichiers de la bibliothèque (ignorés par git)

@@ -20,7 +20,7 @@ redéploiements, SQLite et les fichiers téléversés doivent être placés sur 
 | `DOC_DIR` | sur volume | Documents privés, ex. `/var/data/documents` |
 | `AUTO_SEED` | première fois | `1` pour créer comptes et données de démo **si la base est vide** |
 | `SERVE_CLIENT` | non | `1` pour servir `client/dist` aussi hors `NODE_ENV=production` |
-| `DEMO_ADMIN_PASSWORD` | dès que l'instance est publique | Remplace le mot de passe `Admin@123` du README |
+| `DEMO_ADMIN_PASSWORD` | dès que l'instance est publique | Remplace le mot de passe `Admin@123` du README ; réappliqué à chaque démarrage |
 | `DEMO_CONTRIB_PASSWORD` | idem | Remplace `Contrib@123` |
 | `DEMO_CHERCHEUR_PASSWORD` | idem | Remplace `Chercheur@123` |
 
@@ -42,6 +42,12 @@ de portfolio : aucune carte bancaire, service unique, HTTPS et domaine automatiq
 4. Au premier démarrage, `AUTO_SEED=1` crée les comptes et les données de démo.
 5. Récupérez les mots de passe générés dans **Environment** du service
    (`DEMO_ADMIN_PASSWORD`, `DEMO_CONTRIB_PASSWORD`, `DEMO_CHERCHEUR_PASSWORD`).
+
+À chaque démarrage, l'application réapplique ces trois variables aux comptes de
+démonstration, même si la base contient déjà des données : un simple
+redéploiement suffit donc à retirer les mots de passe publics du README, sans
+effacer la base. La variable d'environnement fait foi — un mot de passe changé
+depuis l'interface est réinitialisé au redémarrage suivant.
 
 **Limites à connaître :**
 

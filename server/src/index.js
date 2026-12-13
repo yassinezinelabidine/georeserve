@@ -29,6 +29,13 @@ if (process.env.AUTO_SEED === '1' && db.prepare('SELECT COUNT(*) AS c FROM users
   await import('./seed.js');
 }
 
+// `AUTO_SEED` never touches a populated database, so the demo passwords are
+// re-applied on every boot when DEMO_*_PASSWORD is provided.
+if (['DEMO_ADMIN_PASSWORD', 'DEMO_CONTRIB_PASSWORD', 'DEMO_CHERCHEUR_PASSWORD'].some((key) => process.env[key])) {
+  const { syncDemoPasswords } = await import('./demoAccounts.js');
+  syncDemoPasswords();
+}
+
 const app = express();
 app.disable('x-powered-by');
 if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
