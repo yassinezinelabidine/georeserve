@@ -1,8 +1,14 @@
+# Render Blueprint — FREE demo tier.
+#
+# The free plan has NO persistent disk: the SQLite database and uploaded files
+# are wiped on every deploy/restart. AUTO_SEED=1 rebuilds the demo content
+# automatically, so the link always works, but user-created data does not
+# survive. For durable data, see docs/DEPLOYMENT.md ("variante persistante").
 services:
   - type: web
     name: georeserve
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
@@ -19,17 +25,14 @@ services:
       # https://georeserve.onrender.com
       - key: APP_ORIGIN
         sync: false
-      # Creates demo accounts/data only when the database is empty.
-      # Change the demo passwords after the first deploy.
+      # Seeds demo accounts/data whenever the database is empty.
       - key: AUTO_SEED
         value: "1"
-      - key: DB_PATH
-        value: /var/data/georeserve.db
-      - key: UPLOAD_DIR
-        value: /var/data/uploads
-      - key: DOC_DIR
-        value: /var/data/documents
-    disk:
-      name: georeserve-data
-      mountPath: /var/data
-      sizeGB: 1
+      # Generated secrets replace the public README passwords.
+      # Reveal them in Render → your service → Environment.
+      - key: DEMO_ADMIN_PASSWORD
+        generateValue: true
+      - key: DEMO_CONTRIB_PASSWORD
+        generateValue: true
+      - key: DEMO_CHERCHEUR_PASSWORD
+        generateValue: true

@@ -62,7 +62,10 @@ NODE_ENV=production SERVE_CLIENT=1 npm start
 | Contributeur | `contributeur@georeserve.tn` | `Contrib@123` |
 | Chercheur | `chercheur@georeserve.tn` | `Chercheur@123` |
 
-> ⚠️ Comptes de démo uniquement — à changer avant tout déploiement.
+> ⚠️ Ces mots de passe sont **publics** (ils sont dans ce README). Toute instance
+> accessible depuis Internet les remplace via `DEMO_ADMIN_PASSWORD`,
+> `DEMO_CONTRIB_PASSWORD` et `DEMO_CHERCHEUR_PASSWORD` (voir
+> [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
 ## Aperçu
 
@@ -235,10 +238,16 @@ bibliothèque ne sont accessibles que via les routes authentifiées ci-dessus.
 
 Guide complet : [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-- **Render** : blueprint `render.yaml` (disque persistant, `JWT_SECRET` généré).
+- **Render (gratuit)** : blueprint `render.yaml` — démo publique sans carte
+  bancaire, `JWT_SECRET` et mots de passe de démo générés automatiquement.
+  Sans disque persistant, les données sont réinitialisées à chaque redéploiement
+  (`AUTO_SEED` reconstruit la démo).
+- **Render (persistant)** : `docs/render.persistent.yaml` — `plan: starter` +
+  disque de 1 Go, pour des données durables.
 - **Docker** : `Dockerfile` + volume `/data` pour SQLite et les fichiers.
 - **VPS** : `npm run build` puis `NODE_ENV=production SERVE_CLIENT=1 npm start`
-  derrière Caddy/Nginx.
+  derrière Caddy/Nginx. C'est la voie à suivre sur Oracle Cloud Always Free
+  (2 OCPU / 12 Go RAM, 200 Go de stockage, toujours actif, sans frais).
 
 ## Licence
 

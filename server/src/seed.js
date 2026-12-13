@@ -37,10 +37,37 @@ function upsertUser(firstName, lastName, email, role, password) {
   ).run(firstName, lastName, email.toLowerCase(), bcrypt.hashSync(password, 10), roleRow.id);
 }
 
-// Demo accounts — change these before any real deployment.
-upsertUser('Yassine', 'Zinelabidine', 'admin@georeserve.tn', 'admin', 'Admin@123');
-upsertUser('Selim', 'Hzami', 'contributeur@georeserve.tn', 'contributeur', 'Contrib@123');
-upsertUser('Chercheur', 'Demo', 'chercheur@georeserve.tn', 'chercheur', 'Chercheur@123');
+// Demo accounts. The passwords below are public (they appear in the README), so
+// any deployment reachable from the internet must override them:
+//   DEMO_ADMIN_PASSWORD / DEMO_CONTRIB_PASSWORD / DEMO_CHERCHEUR_PASSWORD
+const DEFAULT_PASSWORDS = {
+  admin: 'Admin@123',
+  contributeur: 'Contrib@123',
+  chercheur: 'Chercheur@123',
+};
+
+const PASSWORDS = {
+  admin: process.env.DEMO_ADMIN_PASSWORD || DEFAULT_PASSWORDS.admin,
+  contributeur: process.env.DEMO_CONTRIB_PASSWORD || DEFAULT_PASSWORDS.contributeur,
+  chercheur: process.env.DEMO_CHERCHEUR_PASSWORD || DEFAULT_PASSWORDS.chercheur,
+};
+
+if (process.env.NODE_ENV === 'production') {
+  const weak = Object.entries(PASSWORDS)
+    .filter(([role, value]) => value === DEFAULT_PASSWORDS[role])
+    .map(([role]) => role);
+  if (weak.length > 0) {
+    console.warn(
+      `⚠️  Mots de passe de démonstration publics pour : ${weak.join(', ')}. ` +
+        'Définissez DEMO_ADMIN_PASSWORD / DEMO_CONTRIB_PASSWORD / DEMO_CHERCHEUR_PASSWORD ' +
+        'avant d’exposer cette instance (voir docs/DEPLOYMENT.md).'
+    );
+  }
+}
+
+upsertUser('Yassine', 'Zinelabidine', 'admin@georeserve.tn', 'admin', PASSWORDS.admin);
+upsertUser('Selim', 'Hzami', 'contributeur@georeserve.tn', 'contributeur', PASSWORDS.contributeur);
+upsertUser('Chercheur', 'Demo', 'chercheur@georeserve.tn', 'chercheur', PASSWORDS.chercheur);
 
 // Demo content (only inserted once).
 const adminId = db.prepare("SELECT id FROM users WHERE email = 'admin@georeserve.tn'").get().id;
@@ -173,8 +200,21 @@ if (db.prepare('SELECT COUNT(*) AS c FROM documents').get().c === 0) {
 }
 
 console.log('Seed complete. Accounts:');
+const reveal = process.env.NODE_ENV !== 'production';
 console.table([
-  { role: 'admin', email: 'admin@georeserve.tn', password: 'Admin@123' },
-  { role: 'contributeur', email: 'contributeur@georeserve.tn', password: 'Contrib@123' },
-  { role: 'chercheur', email: 'chercheur@georeserve.tn', password: 'Chercheur@123' },
+  { role: 'admin', email: 'admin@georeserve.tn', password: reveal ? PASSWORDS.admin : 'DEMO_ADMIN_PASSWORD' },
+  {
+    role: 'contributeur',
+    email: 'contributeur@georeserve.tn',
+    password: reveal ? PASSWORDS.contributeur : 'DEMO_CONTRIB_PASSWORD',
+  },
+  {
+    role: 'chercheur',
+    email: 'chercheur@georeserve.tn',
+    password: reveal ? PASSWORDS.chercheur : 'DEMO_CHERCHEUR_PASSWORD',
+  },
 ]);
+
+if (!reveal) {
+  console.log('Mots de passe masqués : révélez-les dans les variables d’environnement du fournisseur.');
+}

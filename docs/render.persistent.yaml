@@ -1,0 +1,43 @@
+# Variante PERSISTANTE — à copier vers render.yaml si vous passez sur une
+# instance payante (plan "starter") avec un disque.
+#
+# Sur le plan payant, SQLite et les fichiers survivent aux redéploiements.
+# Ne remontez jamais ce service en plusieurs instances : SQLite ne supporte
+# qu'un seul processus écrivain.
+services:
+  - type: web
+    name: georeserve
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_CLIENT
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: APP_ORIGIN
+        sync: false
+      - key: AUTO_SEED
+        value: "1"
+      - key: DEMO_ADMIN_PASSWORD
+        generateValue: true
+      - key: DEMO_CONTRIB_PASSWORD
+        generateValue: true
+      - key: DEMO_CHERCHEUR_PASSWORD
+        generateValue: true
+      - key: DB_PATH
+        value: /var/data/georeserve.db
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: DOC_DIR
+        value: /var/data/documents
+    disk:
+      name: georeserve-data
+      mountPath: /var/data
+      sizeGB: 1

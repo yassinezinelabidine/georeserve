@@ -1,8 +1,10 @@
 # Déploiement — GéoRêserve
 
 L'application est conçue pour tourner en **service unique** : Express sert l'API
-et le build React (`client/dist`). SQLite et les fichiers téléversés doivent
-être placés sur un **volume persistant**.
+et le build React (`client/dist`). Pour que les données survivent aux
+redéploiements, SQLite et les fichiers téléversés doivent être placés sur un
+**volume persistant** ; sans volume, l'instance reste utilisable en démo
+éphémère grâce à `AUTO_SEED`.
 
 ## Variables d'environnement
 
@@ -18,6 +20,9 @@ et le build React (`client/dist`). SQLite et les fichiers téléversés doivent
 | `DOC_DIR` | sur volume | Documents privés, ex. `/var/data/documents` |
 | `AUTO_SEED` | première fois | `1` pour créer comptes et données de démo **si la base est vide** |
 | `SERVE_CLIENT` | non | `1` pour servir `client/dist` aussi hors `NODE_ENV=production` |
+| `DEMO_ADMIN_PASSWORD` | dès que l'instance est publique | Remplace le mot de passe `Admin@123` du README |
+| `DEMO_CONTRIB_PASSWORD` | idem | Remplace `Contrib@123` |
+| `DEMO_CHERCHEUR_PASSWORD` | idem | Remplace `Chercheur@123` |
 
 Générer un secret :
 
@@ -25,19 +30,57 @@ Générer un secret :
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ```
 
-## Option 1 — Render (blueprint)
+## Option 1 — Render, plan gratuit (démo publique)
 
-1. Poussez le dépôt sur GitHub (déjà fait).
-2. Dans Render : **New → Blueprint**, sélectionnez le dépôt.
-3. Render lit `render.yaml`, crée le service et le disque persistant.
-4. Renseignez `APP_ORIGIN` avec l'URL publique du service
+Le fichier `render.yaml` versionné décrit le **plan gratuit**, adapté à une démo
+de portfolio : aucune carte bancaire, service unique, HTTPS et domaine automatiques.
+
+1. Dans Render : **New → Blueprint**, sélectionnez le dépôt `georeserve`.
+2. Render lit `render.yaml` et crée le service (plan `free`).
+3. Renseignez `APP_ORIGIN` avec l'URL publique du service
    (ex. `https://georeserve.onrender.com`).
-5. Au premier déploiement, `AUTO_SEED=1` crée les données de démonstration.
-6. **Changez immédiatement les mots de passe de démo** (ou supprimez les comptes)
-   avant de partager le lien.
+4. Au premier démarrage, `AUTO_SEED=1` crée les comptes et les données de démo.
+5. Récupérez les mots de passe générés dans **Environment** du service
+   (`DEMO_ADMIN_PASSWORD`, `DEMO_CONTRIB_PASSWORD`, `DEMO_CHERCHEUR_PASSWORD`).
+
+**Limites à connaître :**
+
+- **Pas de disque persistant** : la base SQLite et les fichiers sont perdus à
+  chaque redéploiement ou redémarrage. `AUTO_SEED` reconstruit alors la démo,
+  avec les données d'origine ; tout ce qui a été créé entre-temps disparaît.
+- **Mise en veille** après 15 min sans trafic : la première visite suivante
+  attend environ 1 minute (cold start).
+- 750 heures d'instance par mois pour l'espace de travail (suffisant pour un
+  seul service).
+
+C'est le bon compromis pour un lien de CV : zéro coût, lien stable, données de
+démonstration toujours présentes.
+
+## Option 1 bis — Render, instance persistante (payant)
+
+Si les données doivent survivre aux redéploiements, copiez
+[`render.persistent.yaml`](render.persistent.yaml) vers `render.yaml` à la racine
+puis redéployez. Cette variante utilise :
+
+- `plan: starter` (toujours actif, pas de mise en veille) ;
+- un disque de 1 Go monté sur `/var/data` ;
+- `DB_PATH`, `UPLOAD_DIR` et `DOC_DIR` pointant vers ce disque.
 
 > ⚠️ SQLite ne supporte qu'une seule instance. Ne passez pas le service en
 > autoscaling et gardez un seul worker.
+
+### Alternatives gratuites
+
+| Fournisseur | Gratuit ? | Disque persistant | Remarque |
+| ----------- | --------- | ----------------- | -------- |
+| Render (plan free) | oui, sans carte | non | Le plus simple ; données réinitialisées à chaque redéploiement |
+| Koyeb | oui (1 service, 512 Mo) | non | Mise à l'échelle à zéro obligatoire |
+| Hubfly space | oui (360 h/mois, 256 Mo) | **1 Go inclus** | RAM serrée pour les exports PDF/Excel |
+| Oracle Cloud Always Free | oui, sans expiration | **200 Go** | VM ARM 2 OCPU / 12 Go ; mise en place manuelle (~1 h) |
+| Railway, Heroku, Fly.io, Vercel | non (essai ou serverless) | — | Fly.io dépend des organisations, à vérifier |
+
+Oracle Cloud est la seule option gratuite qui combine données durables et
+service toujours actif ; le déploiement y suit l'**Option 3** (Docker + Caddy).
 
 ## Option 2 — Docker
 
@@ -97,7 +140,7 @@ tar czf "/backup/files-$(date +%F).tgz" /var/data/uploads /var/data/documents
 - [ ] `NODE_ENV=production` (cookie `secure`, HSTS)
 - [ ] `APP_ORIGIN` renseigné avec l'URL HTTPS exacte
 - [ ] `TRUST_PROXY=1` derrière un proxy
-- [ ] Comptes de démo supprimés ou mots de passe changés
-- [ ] Volume persistant monté pour la base et les fichiers
+- [ ] `DEMO_*_PASSWORD` définis (les mots de passe du README sont publics)
+- [ ] Volume persistant monté pour la base et les fichiers (sauf démo éphémère assumée)
 - [ ] Sauvegardes testées (restauration incluse)
 - [ ] HTTPS actif et redirection HTTP → HTTPS
