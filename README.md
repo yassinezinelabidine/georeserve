@@ -8,11 +8,17 @@ la flore, les observations de terrain et les documents scientifiques.
 [![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
 [![Tests](https://img.shields.io/badge/tests-28%20passing-1f6b45)](#tests)
 [![CI](https://github.com/yassinezinelabidine/georeserve/actions/workflows/ci.yml/badge.svg)](https://github.com/yassinezinelabidine/georeserve/actions/workflows/ci.yml)
+[![Démo](https://img.shields.io/badge/d%C3%A9mo-en%20ligne-1f6b45)](https://georeserve.onrender.com)
 [![License](https://img.shields.io/badge/license-MIT-1f6b45)](LICENSE)
 
-> État actuel : **Sprint 4 — finalisation** : campagne de tests US01–US22,
-> durcissement sécurité, documentation de déploiement et service unique prêt
-> pour Render/Docker.
+> **🔗 Démo en ligne : <https://georeserve.onrender.com>**
+>
+> Hébergement gratuit (plan Render `free`) : après 15 min d'inactivité, la
+> première visite peut prendre une cinquantaine de secondes. La base étant
+> éphémère, les données de démonstration sont recréées à chaque redéploiement.
+
+> État actuel : **Sprint 4 — déployé** : campagne de tests US01–US22,
+> durcissement sécurité et service unique en production.
 
 ## Stack
 
@@ -66,6 +72,9 @@ NODE_ENV=production SERVE_CLIENT=1 npm start
 > accessible depuis Internet les remplace via `DEMO_ADMIN_PASSWORD`,
 > `DEMO_CONTRIB_PASSWORD` et `DEMO_CHERCHEUR_PASSWORD` (voir
 > [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+>
+> C'est le cas de la [démo en ligne](https://georeserve.onrender.com) : ses mots
+> de passe sont générés au déploiement et ne sont pas publiés ici.
 
 ## Aperçu
 
